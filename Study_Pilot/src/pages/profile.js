@@ -142,11 +142,17 @@ function PasswordCard() {
 }
 
 function DangerZone() {
-  const { user, update, deleteAccount, setAiConsent, exportData } = useApp();
+  const { user, update, deleteAccount, setAiConsent, exportData, api } = useApp();
   const [error, setError] = useState('');
   const run = (fn) => async () => {
     setError('');
     try { await fn(); } catch (err) { setError(err.message); }
+  };
+  // Eksāmenu datumi glabājas atsevišķā tabulā, tāpēc tos dzēš ar savu pieprasījumu
+  const clearData = async () => {
+    if (!window.confirm('Notīrīt visus savus datus?')) return;
+    await api('/api/me/exam-dates', { method: 'DELETE', body: { all: true } });
+    update(() => emptyClientData(), { activity: false });
   };
   const consentDate = user.aiConsentAt ? new Date(user.aiConsentAt).toLocaleDateString('lv-LV') : null;
   return (
@@ -167,9 +173,9 @@ function DangerZone() {
           )}
         </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-          <p className="text-sm text-slate-500">Notīrīt visu (priekšmetus, termiņus, uzdevumus, testus, čatu), paturot kontu — vai dzēst kontu pavisam.</p>
+          <p className="text-sm text-slate-500">Notīrīt visu (priekšmetus, termiņus, uzdevumus, testus, čatu, eksāmenu datumus), paturot kontu — vai dzēst kontu pavisam.</p>
           <div className="flex gap-2 shrink-0">
-            <Button variant="secondary" onClick={() => window.confirm('Notīrīt visus savus datus?') && update(() => emptyClientData(), { activity: false })}>Notīrīt datus</Button>
+            <Button variant="secondary" onClick={run(clearData)}>Notīrīt datus</Button>
             <Button variant="danger" onClick={run(() => window.confirm('Dzēst kontu? To nevar atsaukt.') && deleteAccount())}>Dzēst kontu</Button>
           </div>
         </div>

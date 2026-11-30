@@ -261,6 +261,10 @@ export async function exportUser(user) {
     [user.id]
   );
   const sessions = await pool.query('SELECT created_at, expires_at FROM sessions WHERE user_id = $1 ORDER BY created_at', [user.id]);
+  const examDates = await pool.query(
+    "SELECT subject, grade::int AS grade, to_char(exam_date, 'YYYY-MM-DD') AS date FROM user_exam_dates WHERE user_id = $1 ORDER BY exam_date, subject",
+    [user.id]
+  );
   return {
     exportedAt: new Date().toISOString(),
     account: {
@@ -278,6 +282,7 @@ export async function exportUser(user) {
     },
     profile: user.profile,
     data: await dataWithAttempts(user),
+    examDates: examDates.rows,
     aiUsage: usage.rows,
     sessions: sessions.rows,
   };

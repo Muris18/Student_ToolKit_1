@@ -32,6 +32,7 @@ Kontakti privātuma jautājumiem: **jautajumi@studypilot.lv** — vari rakstīt 
 - vārds un uzvārds (uzvārds nav obligāts);
 - vai mācies skolā vai augstskolā, klase vai kurss, skola un studiju programma (skola un programma nav obligātas);
 - tavi mācību priekšmeti, termiņi, uzdevumi, testi, testu un eksāmenu simulāciju rezultāti;
+- ja pievieno: valsts eksāmeni, kuriem gatavojies (priekšmets, klase un eksāmena datums) — atpakaļskaitīšanai sākumlapā. Tas nav obligāti; datumu vari mainīt vai noņemt sākumlapā;
 - tavi jautājumi AI skolotājam un tā atbildes (čata vēsture);
 - ja lieto Mācību istabas: istabas nosaukums un tēma, tavs vārds un uzvārda pirmais burts (kā tevi redz citi), tavs statuss ("mācos" vai "pauze") un tēma, ko norādi pats, tavas atbildes uz istabas uzdevumiem (izvēlētais variants, vai bija pareizi), atzīmes "vajag palīdzību", kā arī istabas uzdevumu kopa (momentuzņēmums ar pareizajām atbildēm) un kopīgā taimera stāvoklis.
 
@@ -69,7 +70,7 @@ Kontakti privātuma jautājumiem: **jautajumi@studypilot.lv** — vari rakstīt 
 | Mērķis | Dati | Juridiskais pamats (VDAR 6. pants) |
 |---|---|---|
 | Konta izveide un pieslēgšanās | e-pasts, parole (hash), sesijas | līguma izpilde — bez tā nevar lietot kontu |
-| Plānotāja, testu un progresa darbība | profils, priekšmeti, termiņi, uzdevumi, testi, aktivitāte | līguma izpilde |
+| Plānotāja, testu, progresa un eksāmenu atpakaļskaitīšanas darbība | profils, priekšmeti, termiņi, uzdevumi, testi, aktivitāte, valsts eksāmenu datumi | līguma izpilde |
 | AI skolotājs | jautājums, pēdējās čata ziņas, klase | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
 | AI veidoti testi Testa režīmā | priekšmets, klase, eksāmenu uzdevumi, kuros kļūdījies | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
 | AI vērtējums eksāmena simulācijā | tavas atbildes uz atvērtajiem uzdevumiem, uzdevumi un vērtēšanas kritēriji | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
