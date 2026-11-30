@@ -46,8 +46,8 @@ export function FocusProvider({ children }) {
     if (saved && saved.deadline && saved.deadline <= Date.now()) {
       setSt({ ...saved, deadline: null, pausedLeft: 0, done: true });
       updateRef.current((d) => ({ ...d })); // ieskaita mācību aktivitātē
-    } else if (saved) {
-      setSt(saved);
+    } else {
+      setSt(saved || fresh()); // bez saglabāta stāvokļa nedrīkst palikt iepriekšējā lietotāja taimeris
     }
     setLoadedFor(userId);
   }, [userId, ready, loadedFor]);

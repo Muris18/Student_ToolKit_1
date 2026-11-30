@@ -57,10 +57,12 @@ Kontakti privātuma jautājumiem: **jautajumi@studypilot.lv** — vari rakstīt 
 - norāde, ka esi pieslēdzies (pati pieslēgšanās sesija glabājas iepriekš minētajā sīkdatnē);
 - atzīme, kuru Mācību istabu kārtu rezultāti jau ierakstīti tavā progresā (lai tos neierakstītu divreiz);
 - izvēlētā krāsu tēma un kuras izvēlnes sadaļas esi sakļāvis;
-- nepabeigtas eksāmena simulācijas atbildes, lai tās nepazustu, ja lapa pārlādējas. Tās tiek izdzēstas, kad simulāciju pārtrauc vai sāc no jauna;
-- līdz pārlūka cilnes aizvēršanai: vai sākuma ekrāns jau parādīts un uzdevuma teksts, ko no eksāmena nodod AI skolotājam.
+- fokusa taimera stāvoklis: konta identifikators, ilgums un laiks, izvēlētā uzdevuma identifikators un vai taimeris pabeigts;
+- eksāmena simulācijas dati, lai tie nepazustu, ja lapa pārlādējas: tavas atbildes, laiks un pēc iesniegšanas arī pareizās atbildes, punkti un AI komentāri. Tie ir piesaistīti tavam kontam (cits konts tajā pašā pārlūkā lietotnē tos neredz) un paliek, līdz simulāciju pārtrauc, rezultāta ekrānā izvēlies kādu no pogām vai izraksties;
+- uzdevuma teksts un tava atbilde, ko no eksāmena nodod AI skolotājam. To izdzēš, atverot čatu, vēlākais, aizverot pārlūka cilni;
+- laiks, kad pēdējo reizi izrakstījies, lai atslēgtos arī pārējās atvērtās cilnes.
 
-Šie dati netiek sūtīti mums, kamēr tu tos pats neiesniedz. Tos var izdzēst, izrakstoties vai notīrot pārlūka datus.
+Šie dati netiek sūtīti mums, kamēr tu tos pats neiesniedz vai kamēr nebeidzas simulācijas laiks (tad darbs iesniedzas automātiski). Kad izraksties ar pogu "Iziet" vai pats dzēs kontu šajā pārlūkā, norāde par pieslēgšanos, simulācijas dati, fokusa taimeris, istabu atzīmes un AI skolotājam nodotais teksts no pārlūka tiek izdzēsti (paliek krāsu tēma, izvēlnes iestatījumi un izrakstīšanās laiks). Ja sesija beidzas pati vai kontu dzēš citā ceļā (citā ierīcē, administrators vai neaktīvu kontu tīrīšana), šie dati paliek pārlūkā, līdz tos notīri. Koplietotā datorā pēc darba vienmēr izraksties.
 
 ## 3. Kāpēc mēs izmantojam datus un uz kāda pamata
 

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { todayStr } from './helpers';
 import { emptyClientData } from './emptyData';
+import { clearUserBrowserData } from './browserData';
 
 // Vecākiem kontiem var trūkt jaunāku datu lauku
 const withDefaults = (d) => ({ ...emptyClientData(), ...(d || {}) });
@@ -9,6 +10,7 @@ const withDefaults = (d) => ({ ...emptyClientData(), ...(d || {}) });
 // Dati glabājas PostgreSQL (src/server/db.js). Sesija ir HttpOnly sīkdatnē (JavaScript to neredz); localStorage glabā tikai norādi "esi pieslēdzies".
 const AppContext = createContext(null);
 const TOKEN_KEY = 'sp-session';
+const LOGOUT_KEY = 'sp-logout'; // signāls pārējām cilnēm: lietotājs izrakstījās (vērtība ir tikai laiks)
 
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null'); } catch (e) { return null; }
@@ -17,11 +19,15 @@ const writeSession = (s) => {
   try { s ? localStorage.setItem(TOKEN_KEY, JSON.stringify(s)) : localStorage.removeItem(TOKEN_KEY); } catch (e) {}
 };
 
-async function call(path, { method = 'GET', body, token } = {}) {
+async function call(path, { method = 'GET', body, token, userId } = {}) {
   const res = await fetch(path, {
     method,
     // Sesija ir HttpOnly sīkdatnē (pārlūks to pievieno pats). Authorization tiek sūtīts tikai vecajai sesijai no localStorage (pārcelšanai uz sīkdatni)
-    headers: { 'Content-Type': 'application/json', ...(typeof token === 'string' ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(typeof token === 'string' ? { Authorization: `Bearer ${token}` } : {}),
+      ...(userId ? { 'x-sp-user': String(userId) } : {}), // serveris noraida, ja sīkdatne jau pieder citam lietotājam
+    },
     credentials: 'same-origin',
     body: body ? JSON.stringify(body) : undefined,
     keepalive: method === 'PUT',
@@ -32,6 +38,8 @@ async function call(path, { method = 'GET', body, token } = {}) {
     err.status = res.status;
     err.code = json.code;
     if (typeof json.remaining === 'number') err.remaining = json.remaining;
+    // Šī cilne rāda citu lietotāju nekā sesija: pilna pārlāde iztīra atmiņu un ielādē pareizo kontu
+    if (json.code === 'USER_MISMATCH') window.location.reload();
     throw err;
   }
   return json;
@@ -51,8 +59,24 @@ export function AppProvider({ children }) {
   const versionRef = useRef(0); // datu versija, ko pēdējo reizi apstiprināja serveris
   const saving = useRef(false); // vienlaicīgi ceļā tikai viens saglabāšanas pieprasījums
   const flushRef = useRef(null);
+  const userIdRef = useRef(null); // kura lietotāja dati šobrīd ir atmiņā
+  const epochRef = useRef(0); // pieaug pie katras pieslēgšanās un atslēgšanās; vecu pieprasījumu atbildes ignorē
+
+  // Pieprasījums šīs cilnes lietotāja vārdā
+  const authCall = useCallback((path, opts = {}) => call(path, { ...opts, token: tokenRef.current, userId: userIdRef.current }), []);
+  const isActiveUser = useCallback((id) => userIdRef.current === id, []);
+
+  // Jauna sesija vai atslēgšanās: nekas no iepriekšējā lietotāja nedrīkst tikt nosūtīts nākamā vārdā
+  const resetSaving = useCallback(() => {
+    epochRef.current += 1;
+    clearTimeout(saveTimer.current);
+    pending.current = null;
+    saving.current = false;
+  }, []);
 
   const signOutLocal = useCallback((msg = '') => {
+    resetSaving();
+    userIdRef.current = null;
     tokenRef.current = null;
     writeSession(null);
     setUser(null);
@@ -60,7 +84,7 @@ export function AppProvider({ children }) {
     setAiUsage(null);
     setNotice(msg);
     setStatus('guest');
-  }, []);
+  }, [resetSaving]);
 
   // Sākumā: pārbaudām, vai saglabātā sesija vēl der šim servera palaišanas reizei
   useEffect(() => {
@@ -70,6 +94,7 @@ export function AppProvider({ children }) {
     call('/api/me', { token: s.token })
       .then((r) => {
         tokenRef.current = true;
+        userIdRef.current = r.user.id;
         if (s.token) writeSession({ hint: true }); // žetons vairs nav pieejams JavaScript
         setUser(r.user);
         setData(withDefaults(r.data));
@@ -86,17 +111,20 @@ export function AppProvider({ children }) {
   const reloadLatest = useCallback(async () => {
     pending.current = null;
     clearTimeout(saveTimer.current);
+    const epoch = epochRef.current;
     try {
-      const r = await call('/api/me', { token: tokenRef.current });
+      const r = await authCall('/api/me');
+      if (epoch !== epochRef.current) return;
       setUser(r.user);
       setData(withDefaults(r.data));
       versionRef.current = r.dataVersion ?? 0;
       setSaveError('Dati tika atjaunināti citā ierīcē; pārlādēju jaunāko versiju. Pēdējās izmaiņas šajā ierīcē netika saglabātas.');
     } catch (e) {
+      if (epoch !== epochRef.current) return;
       if (e.status === 401) signOutLocal('Sesija beigusies. Lūdzu, pieslēdzies vēlreiz.');
       else setSaveError(e.message || 'Izmaiņas neizdevās saglabāt');
     }
-  }, [signOutLocal]);
+  }, [authCall, signOutLocal]);
 
   // Saglabāšana pa vienam pieprasījumam: nākamais gaida, kamēr iepriekšējais pabeigts un versija atjaunota,
   // tāpēc divi ātri secīgi saglabājumi no vienas cilnes neizraisa viltus konfliktu.
@@ -108,15 +136,21 @@ export function AppProvider({ children }) {
     const body = { data: pending.current, version: versionRef.current + (force && saving.current ? 1 : 0) };
     pending.current = null;
     saving.current = true;
-    call('/api/me/data', { method: 'PUT', body, token: tokenRef.current })
-      .then((r) => { versionRef.current = r.version; setSaveError(''); })
+    const epoch = epochRef.current;
+    authCall('/api/me/data', { method: 'PUT', body })
+      .then((r) => { if (epoch === epochRef.current) { versionRef.current = r.version; setSaveError(''); } })
       .catch(async (e) => {
+        if (epoch !== epochRef.current) return;
         if (e.status === 401) signOutLocal('Sesija beigusies. Lūdzu, pieslēdzies vēlreiz.');
         else if (e.code === 'STALE_DATA') await reloadLatest();
         else setSaveError(e.message || 'Izmaiņas neizdevās saglabāt');
       })
-      .finally(() => { saving.current = false; if (pending.current) flushRef.current?.(); });
-  }, [signOutLocal, reloadLatest]);
+      .finally(() => {
+        if (epoch !== epochRef.current) return;
+        saving.current = false;
+        if (pending.current) flushRef.current?.();
+      });
+  }, [authCall, signOutLocal, reloadLatest]);
   flushRef.current = flush;
 
   useEffect(() => {
@@ -126,7 +160,10 @@ export function AppProvider({ children }) {
   }, [flush]);
 
   // update((d) => ({ ...d, tasks: [...] })) — maina datus un saglabā serverī
+  const ownerId = user?.id;
   const update = useCallback((fn, { activity = true } = {}) => {
+    // Novēlota atbilde (piem., AI čats), kas sākta pirms konta maiņas, nedrīkst nonākt nākamā lietotāja datos
+    if (ownerId !== userIdRef.current) return;
     setData((prev) => {
       if (!prev) return prev;
       let next = fn(prev);
@@ -139,9 +176,11 @@ export function AppProvider({ children }) {
       saveTimer.current = setTimeout(flush, 350);
       return next;
     });
-  }, [flush]);
+  }, [flush, ownerId]);
 
   const startSession = (r) => {
+    resetSaving();
+    userIdRef.current = r.user.id;
     tokenRef.current = true;
     writeSession({ hint: true });
     setUser(r.user);
@@ -154,32 +193,59 @@ export function AppProvider({ children }) {
   const register = async (payload) => startSession(await call('/api/auth/register', { method: 'POST', body: payload }));
   const login = async (email, password) => startSession(await call('/api/auth/login', { method: 'POST', body: { email, password } }));
 
-  const logout = async () => {
-    flush();
-    try { await call('/api/auth/logout', { method: 'POST', token: tokenRef.current }); } catch (e) {}
-    signOutLocal('');
+  // Pēc paša izrakstīšanās vai konta dzēšanas: iztīra pārlūku un paziņo pārējām cilnēm.
+  // Ja sesija beidzas pati, to nedara, lai nepabeigtā simulācija paliek.
+  const leave = (msg) => {
+    signOutLocal(msg);
+    clearUserBrowserData();
+    try { localStorage.setItem(LOGOUT_KEY, String(Date.now())); } catch (e) {}
   };
 
+  const logout = async () => {
+    flush({ force: true });
+    try {
+      await authCall('/api/auth/logout', { method: 'POST' });
+    } catch (e) {
+      if (e.code === 'USER_MISMATCH') return; // pieslēdzies cits konts: lapa jau pārlādējas
+      // Servera sesija un sīkdatne vēl ir derīgas, tāpēc nedrīkst izlikties, ka lietotājs ir izrakstījies.
+      // Logs, nevis lapas paziņojums: "Iziet" ir arī lapās, kur paziņojumu joslas nav.
+      window.alert('Izrakstīties neizdevās, tu vēl esi pieslēdzies. Pārbaudi internetu un spied "Iziet" vēlreiz.');
+      return;
+    }
+    leave('');
+  };
+
+  // Cita cilne izrakstījās: arī šī atslēdzas un vēlreiz iztīra, ko pati paspēja ierakstīt
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== LOGOUT_KEY || !userIdRef.current) return;
+      signOutLocal('');
+      clearUserBrowserData();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [signOutLocal]);
+
   const saveProfile = async (profile) => {
-    const r = await call('/api/me', { method: 'PATCH', body: { profile }, token: tokenRef.current });
+    const r = await authCall('/api/me', { method: 'PATCH', body: { profile } });
     setUser(r.user);
   };
 
   const deleteAccount = async () => {
-    await call('/api/me', { method: 'DELETE', token: tokenRef.current });
-    signOutLocal('Konts dzēsts.');
+    await authCall('/api/me', { method: 'DELETE' });
+    leave('Konts dzēsts.');
   };
 
   // AI piekrišana (datu nosūtīšana uz DeepSeek): true -> piekrīt, false -> atsauc
   const setAiConsent = async (given) => {
-    const r = await call('/api/me/ai-consent', { method: given ? 'POST' : 'DELETE', token: tokenRef.current });
+    const r = await authCall('/api/me/ai-consent', { method: given ? 'POST' : 'DELETE' });
     setUser((u) => (u ? { ...u, aiConsentAt: r.aiConsentAt } : u));
   };
 
   // Lejupielādē visus lietotāja datus JSON failā
   const exportData = async () => {
     flush();
-    const r = await call('/api/me/export', { token: tokenRef.current });
+    const r = await authCall('/api/me/export');
     const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -194,30 +260,33 @@ export function AppProvider({ children }) {
   // AI tokenu josla: ielādē lietojumu pēc pieslēgšanās un atjauno pēc katra AI izsaukuma (arī tad, ja tas noraidīts limita dēļ)
   const loadAiUsage = useCallback(() => {
     if (!tokenRef.current) return;
-    call('/api/ai/usage', { token: tokenRef.current }).then(setAiUsage).catch(() => {});
-  }, []);
+    const epoch = epochRef.current;
+    authCall('/api/ai/usage').then((r) => { if (epoch === epochRef.current) setAiUsage(r); }).catch(() => {});
+  }, [authCall]);
   useEffect(() => { if (status === 'ready') loadAiUsage(); }, [status, loadAiUsage]);
 
   const AI_PATH = /^\/api\/(ai\/tutor|study\/generate|quiz\/generate|exams\/ai-grade)/;
   const api = useCallback(async (path, opts = {}) => {
     try {
-      return await call(path, { ...opts, token: tokenRef.current });
+      return await authCall(path, opts);
     } finally {
       if (AI_PATH.test(path)) loadAiUsage();
     }
-  }, [loadAiUsage]);
+  }, [authCall, loadAiUsage]);
 
   // Pārlādē lietotāja stāvokli no servera (pēc e-pasta apstiprināšanas, Premium iegādes u.c.)
   const refreshUser = useCallback(async () => {
     if (!tokenRef.current) return null;
-    const r = await call('/api/me', { token: tokenRef.current });
+    const epoch = epochRef.current;
+    const r = await authCall('/api/me');
+    if (epoch !== epochRef.current) return null;
     setUser(r.user);
     return r.user;
-  }, []);
+  }, [authCall]);
 
   // Paroles maiņa: serveris izbeidz visas sesijas un iedod jaunu žetonu
   const changePassword = async (current, password) => {
-    const r = await call('/api/me/password', { method: 'POST', body: { current, password }, token: tokenRef.current });
+    const r = await authCall('/api/me/password', { method: 'POST', body: { current, password } });
     tokenRef.current = true; // jaunā sesija jau ir sīkdatnē
     setUser(r.user);
   };
@@ -227,7 +296,7 @@ export function AppProvider({ children }) {
   }, []);
 
   return (
-    <AppContext.Provider value={{ status, user, data, notice, saveError, setSaveError, config, aiUsage, update, register, login, logout, saveProfile, deleteAccount, setAiConsent, exportData, api, refreshUser, changePassword }}>
+    <AppContext.Provider value={{ status, user, data, notice, saveError, setSaveError, config, aiUsage, update, register, login, logout, saveProfile, deleteAccount, setAiConsent, exportData, api, refreshUser, changePassword, isActiveUser }}>
       {children}
     </AppContext.Provider>
   );

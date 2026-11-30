@@ -211,7 +211,7 @@ function Exams() {
     setBusy(true);
     try {
       const r = await api('/api/admin/exams', { method: 'POST', body: { exam } });
-      setMsg(`Saglabāts: ${r.tasks} uzdevumi.`);
+      setMsg(`Saglabāts: ${r.tasks} ${r.tasks % 10 === 1 && r.tasks % 100 !== 11 ? 'uzdevums' : 'uzdevumi'}.`);
       setText('');
       await load();
     } catch (err) {

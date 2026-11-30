@@ -23,6 +23,13 @@ export async function requireUser(req, res) {
     res.status(403).json({ error: 'Pieprasījums noraidīts (cits izcelsmes avots)', code: 'CSRF' });
     return null;
   }
+  // Vairākas cilnes: klients galvenē x-sp-user sūta, kuru lietotāju tas rāda. Ja sīkdatne tikmēr pieder citam
+  // (cits pieslēdzās citā cilnē), pieprasījumu noraida, pirms kaut kas tiek ierakstīts.
+  const expected = req.headers['x-sp-user'];
+  if (expected && expected !== String(user.id)) {
+    res.status(409).json({ error: 'Šajā pārlūkā ir pieslēdzies cits konts. Lapa tiks pārlādēta.', code: 'USER_MISMATCH' });
+    return null;
+  }
   // Vecā sesija no localStorage (Bearer): pārceļ uz HttpOnly sīkdatni; lietotne pēc tam izdzēš žetonu no pārlūka
   if (via === 'bearer' && req.method === 'GET') setSessionCookie(res, token);
   return user;

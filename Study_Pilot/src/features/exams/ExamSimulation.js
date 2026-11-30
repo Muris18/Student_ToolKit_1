@@ -5,11 +5,12 @@ import Button from '../../components/Button';
 import MathText from '../../components/MathText';
 import { useApp } from '../../lib/AppContext';
 import { GRADE_BATCH } from '../../lib/aiGrade';
+import { simKey } from '../../lib/browserData';
 
 // AI vērtējums atvērtajiem uzdevumiem pašvērtējuma solī (neobligāts). AI piedāvā punktus ar pamatojumu un ieraksta tos run.self;
 // skolēns tos var mainīt ar pogām zem uzdevuma. Atbildes uz serveri tiek sūtītas porcijās (GRADE_BATCH), katra porcija = 1 vieta AI limitā.
 function AiGradePanel({ doc, run, persist, openTasks }) {
-  const { api, user, setAiConsent } = useApp();
+  const { api, user, setAiConsent, isActiveUser } = useApp();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [msg, setMsg] = useState('');
@@ -25,6 +26,7 @@ function AiGradePanel({ doc, run, persist, openTasks }) {
       const queue = gradable.map((t) => t.id);
       let done = 0;
       for (let i = 0; i < queue.length; i += GRADE_BATCH) {
+        if (!isActiveUser(user.id)) return; // izrakstījies vai nomainīts konts: atlikušās atbildes vairs nesūta
         const chunk = queue.slice(i, i + GRADE_BATCH);
         setProgress(`Vērtēju ${Math.min(i + GRADE_BATCH, queue.length)} no ${queue.length}…`);
         const r = await api('/api/exams/ai-grade', { method: 'POST', body: { docId: doc.id, answers: Object.fromEntries(chunk.map((id) => [id, run.open[id]])) } });
@@ -78,9 +80,8 @@ function AiGradePanel({ doc, run, persist, openTasks }) {
 
 const DURATIONS = [45, 90, 120, 180, 0]; // 0 = bez laika ierobežojuma
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const store = (id) => `sp-sim-${id}`;
-const loadRun = (id) => { try { return JSON.parse(localStorage.getItem(store(id)) || 'null'); } catch (e) { return null; } };
-const saveRun = (id, run) => { try { run ? localStorage.setItem(store(id), JSON.stringify(run)) : localStorage.removeItem(store(id)); } catch (e) {} };
+const loadRun = (key) => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
+const saveRun = (key, run) => { try { run ? localStorage.setItem(key, JSON.stringify(run)) : localStorage.removeItem(key); } catch (e) {} };
 const pts = (t) => (Number(t.points) > 0 ? Number(t.points) : 1);
 const clock = (sec) => {
   const s = Math.max(0, Math.round(sec));
@@ -114,7 +115,8 @@ function scoreOf(doc, run) {
 }
 
 export default function ExamSimulation({ id, onExit }) {
-  const { api, data, update } = useApp();
+  const { api, user, data, update, isActiveUser } = useApp();
+  const storeKey = simKey(user.id, id);
   const router = useRouter();
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState('');
@@ -124,17 +126,19 @@ export default function ExamSimulation({ id, onExit }) {
 
   useEffect(() => {
     api(`/api/exams/${id}`).then(setDoc).catch((e) => setError(e.message));
-    setRun(loadRun(id)); // nepabeigta simulācija pēc lapas pārlādes
-  }, [id, api]);
+    saveRun(`sp-sim-${id}`, null); // vecā atslēga bez konta: nevar zināt, kam tā pieder, tāpēc izdzēšam
+    setRun(loadRun(storeKey)); // nepabeigta simulācija pēc lapas pārlādes
+  }, [id, api, storeKey]);
 
   // Pieņem jaunu stāvokli vai funkciju (prev => next), lai ātras secīgas izmaiņas nepazustu
   const persist = useCallback((next) => {
     setRun((prev) => {
       const value = typeof next === 'function' ? next(prev) : next;
-      saveRun(id, value);
+      // Pēc izrakstīšanās novēlota atbilde (iesniegšana, AI vērtējums) neko vairs neieraksta pārlūkā
+      if (isActiveUser(user.id)) saveRun(storeKey, value);
       return value;
     });
-  }, [id]);
+  }, [storeKey, isActiveUser, user.id]);
 
   // Pārejot uz nākamo soli (sākums -> pildīšana -> pašvērtējums -> rezultāts), lapa sākas no augšas
   const phase = !run ? 'setup' : !run.graded ? 'run' : !run.saved ? 'review' : 'result';
