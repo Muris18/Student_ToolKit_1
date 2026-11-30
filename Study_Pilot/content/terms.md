@@ -30,9 +30,9 @@ Reģistrējoties tu piekrīti šiem noteikumiem. Kā mēs apstrādājam tavus da
 
 ## 3. Ko platforma piedāvā
 
-- Mācību plānotāju, termiņu radaru, fokusa režīmu, savus uzdevumus un testus, valsts eksāmenu uzdevumus ar atbilžu pārbaudi, progresa pārskatu un AI skolotāju.
-- **Bezmaksas plāns** ir pieejams visiem. Tajā ir dienas limits AI skolotāja jautājumiem un ierobežots savu testu un uzdevumu skaits.
-- **Premium** ir maksas abonements ar lielāku AI limitu un bez savu testu un uzdevumu ierobežojuma. Tā nosacījumi ir 3.a sadaļā.
+- Mācību plānotāju, termiņu radaru, fokusa režīmu, testus pēc tavām kļūdām, pārbaudes darbu mācību materiālus, valsts eksāmenu uzdevumus ar atbilžu pārbaudi, progresa pārskatu un AI skolotāju.
+- **Bezmaksas plāns** ir pieejams visiem. Tajā ir dienas limits AI funkcijām (AI skolotājs, AI testi, pārbaudes darbu materiāli un AI vērtējums).
+- **Premium** ir maksas abonements ar lielāku AI dienas limitu un citām Premium lapā norādītajām iespējām. Tā nosacījumi ir 3.a sadaļā.
 - Platforma ir **izstrādes stadijā**. Funkcijas var mainīties, un platforma var īslaicīgi nedarboties, piemēram, atjauninājumu laikā. Mēs negarantējam, ka tā būs pieejama vienmēr.
 
 ## 3.a Premium abonements un maksājumi

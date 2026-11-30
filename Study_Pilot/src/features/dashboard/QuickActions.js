@@ -23,7 +23,7 @@ export default function QuickActions() {
     },
     {
       title: 'Testa režīms',
-      description: 'Izveido savu testu vai pārbaudi zināšanas',
+      description: 'Pildi testu pēc savām kļūdām vai sāc ar diagnostiku',
       icon: '⚡',
       variant: 'secondary',
       onClick: () => router.push('/exams?mode=quiz')
