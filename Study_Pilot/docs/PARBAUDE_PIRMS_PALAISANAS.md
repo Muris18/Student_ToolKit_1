@@ -6,7 +6,7 @@ Izmanto pirms publiskas palaišanas (datums nav noteikts; beta pagaidām nav pie
 ## A. Juridiskie dokumenti (kods: `content/privacy.md`, `content/terms.md`)
 - [ ] Privātuma politika atbilst realitātei (datu saraksts, DeepSeek, Stripe, Resend/Brevo, Hetzner)
 - [ ] Noteikumi: AI vērtēšana atvērtajiem uzdevumiem (Rodrigo)
-- [ ] Noteikumi: tokenu limits (bezmaksas 200k / Premium 1M) un "bezmaksas plānā līdz 3 saviem testiem" (Rodrigo)
+- [ ] Noteikumi: tokenu limits (bezmaksas 200k / Premium 1M) un Premium apraksts atbilst lietotnei (savus testus izveidot vairs nevar) (Rodrigo)
 - [ ] **Pārziņa dati: nosaukums, reģistrācijas numurs, juridiskā adrese, kontakti** (patlaban ir tikai jautajumi@studypilot.lv)
 - [ ] Atteikuma tiesības un atmaksa (`terms.md`, 14 dienu punkts) atbilst Stripe iestatījumiem
 - [ ] Abonementa automātiskā atjaunošana un atcelšana ir skaidri redzama Premium lapā

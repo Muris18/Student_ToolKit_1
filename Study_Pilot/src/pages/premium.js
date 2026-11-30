@@ -55,7 +55,7 @@ function Premium() {
 
   return (
     <>
-      <PageHeader title="Premium" subtitle="Vairāk AI jautājumu un neierobežoti savi testi pēc kļūdām." />
+      <PageHeader title="Premium" subtitle="Vairāk AI jautājumu un testu pēc tavām kļūdām." />
 
       {status === 'success' && !premium && (
         <div role="status" className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">Paldies! Maksājums saņemts — Premium aktivizējas dažu sekunžu laikā.</div>
@@ -105,7 +105,7 @@ function Premium() {
             <li className="flex gap-2"><span className="text-slate-400">•</span>Valsts eksāmenu uzdevumi ar atbilžu pārbaudi</li>
             <li className="flex gap-2"><span className="text-slate-400">•</span>Plānotājs, termiņu radars, fokusa režīms un progress</li>
           </ul>
-          <p className="text-xs text-slate-400 mt-5">Ja Premium beidzas, tavi testi un uzdevumi paliek — vienkārši nevarēsi pievienot jaunus virs bezmaksas limita.</p>
+          <p className="text-xs text-slate-400 mt-5">Ja Premium beidzas, tavi dati un testi paliek, un AI dienas limits atgriežas bezmaksas apmērā.</p>
         </Card>
       </div>
     </>

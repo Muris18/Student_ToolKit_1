@@ -214,7 +214,7 @@ function TestDetail({ task, onBack }) {
             <span className="sp-mono inline-block bg-indigo-50 text-indigo-700 text-[10.5px] font-semibold px-3 py-1.5 rounded-full border border-indigo-100">{subjectName(data, task.subjectId)} · pārbaudes darbs</span>
             <h1 className="text-2xl md:text-3xl font-bold mt-3 text-slate-900">{task.title}</h1>
             <p className="text-slate-500 mt-1 text-sm">
-              {fmtDate(task.dueDate)} · {n > 0 ? `pēc ${n} ${dienas(n)}` : n === 0 ? 'šodien' : 'jau pagājis'}
+              {fmtDate(task.dueDate)} · {n > 0 ? `pēc ${n} ${dienas(n, true)}` : n === 0 ? 'šodien' : 'jau pagājis'}
             </p>
           </div>
           <Button variant="secondary" onClick={onBack} className="text-xs py-1.5 px-3">← Visi darbi</Button>

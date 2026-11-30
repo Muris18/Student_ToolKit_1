@@ -1,6 +1,8 @@
 // AI vērtējums atvērtajiem eksāmena uzdevumiem simulācijā: uzvedne un atbildes validācija (tīras funkcijas, testējamas bez tīkla).
 // Izmanto: src/server/aiGrade.js (DeepSeek izsaukums), tests/ai-grade.test.js.
 
+import { parseAiJson } from './aiJson';
+
 export const GRADE_BATCH = 8; // cik uzdevumu vērtē vienā AI izsaukumā (klients sūta pa porcijām)
 const cut = (v, n) => (String(v || '').length > n ? String(v).slice(0, n) + '…' : String(v || ''));
 
@@ -38,8 +40,7 @@ export function buildGradeMessages(tasks) {
 
 // AI atbilde -> { [id]: { points, max, feedback } }. Ignorē nezināmus id, dublikātus un nederīgus punktus; punkti tiek ierobežoti 0..max.
 export function parseGrades(reply, tasks) {
-  let parsed;
-  try { parsed = JSON.parse(String(reply || '').replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return {}; }
+  const parsed = parseAiJson(reply);
   const list = Array.isArray(parsed?.results) ? parsed.results : Array.isArray(parsed) ? parsed : [];
   const max = new Map(tasks.map((t) => [Number(t.id), t.points]));
   const out = {};
