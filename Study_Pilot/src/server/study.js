@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { askDeepSeek } from './ai';
 import { validQuestion } from './quiz';
 import { autoMath } from '../lib/autoMath';
+import { parseAiJson } from '../lib/aiJson';
 
 const cut = (v, n) => (String(v || '').length > n ? String(v).slice(0, n) + '…' : String(v || ''));
 const id = () => crypto.randomBytes(8).toString('hex');
@@ -104,8 +105,7 @@ export async function studyMaterials({ subject, grade, topic, notes, kind = 'all
     { role: 'user', content: contextBlock({ subject, grade, topic, notes, sources, previous }) },
   ];
   const { reply, usage, model } = await askDeepSeek(messages, { maxTokens: kind === 'quiz' ? 2500 : 5000, temperature: 0.4, json: true });
-  let parsed;
-  try { parsed = JSON.parse(reply.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = null; }
+  const parsed = parseAiJson(reply);
   const questions = (parsed?.questions || []).map(validQuestion).filter(Boolean).slice(0, 10)
     .map((q) => ({ ...q, question: autoMath(q.question), options: q.options.map(autoMath), explanation: autoMath(q.explanation) }));
   const result = { questions, sources: sources.map(({ title, url }) => ({ title, url })), usage, model };

@@ -7,6 +7,7 @@ import { parseOptions, answerKeys } from './exams';
 import { askDeepSeek, usedToday, limitFor, finishUsage } from './ai';
 import { emailEnabled } from './email';
 import { MAX_CONTEXT } from '../lib/rooms';
+import { parseAiJson } from '../lib/aiJson';
 
 const id = () => crypto.randomBytes(8).toString('hex');
 const cut = (v, n) => (String(v || '').length > n ? String(v).slice(0, n) + '…' : String(v || ''));
@@ -148,8 +149,7 @@ export async function aiQuiz({ usageId, subject, grade, mistakes, diagnostic = f
   ];
   const { reply, usage, model } = await askDeepSeek(messages, { maxTokens: 3500, temperature: 0.6, json: true });
   await finishUsage(usageId, model, usage).catch((e) => console.error('ai_usage atjaunināšana:', e.message));
-  let parsed;
-  try { parsed = JSON.parse(reply.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = null; }
+  const parsed = parseAiJson(reply);
   const questions = (parsed?.questions || []).map(validQuestion).filter(Boolean).slice(0, count);
   if (questions.length < 3) { const e = new Error('AI atgrieza nederīgu testu'); e.code = 'UPSTREAM'; throw e; }
   return { title: cut(parsed.title || '', 80), questions };
