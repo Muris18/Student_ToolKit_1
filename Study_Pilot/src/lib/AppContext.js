@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { todayStr } from './helpers';
 import { emptyClientData } from './emptyData';
-import { clearUserBrowserData } from './browserData';
+import { clearUserBrowserData, clearStudyDrafts } from './browserData';
 
 // Vecākiem kontiem var trūkt jaunāku datu lauku
 const withDefaults = (d) => ({ ...emptyClientData(), ...(d || {}) });
@@ -61,6 +61,8 @@ export function AppProvider({ children }) {
   const flushRef = useRef(null);
   const userIdRef = useRef(null); // kura lietotāja dati šobrīd ir atmiņā
   const epochRef = useRef(0); // pieaug pie katras pieslēgšanās un atslēgšanās; vecu pieprasījumu atbildes ignorē
+  const [dataGen, setDataGen] = useState(0); // datu paaudze: pieaug pēc "Notīrīt datus"
+  const dataGenRef = useRef(0);
 
   // Pieprasījums šīs cilnes lietotāja vārdā
   const authCall = useCallback((path, opts = {}) => call(path, { ...opts, token: tokenRef.current, userId: userIdRef.current }), []);
@@ -162,8 +164,9 @@ export function AppProvider({ children }) {
   // update((d) => ({ ...d, tasks: [...] })) — maina datus un saglabā serverī
   const ownerId = user?.id;
   const update = useCallback((fn, { activity = true } = {}) => {
-    // Novēlota atbilde (piem., AI čats), kas sākta pirms konta maiņas, nedrīkst nonākt nākamā lietotāja datos
-    if (ownerId !== userIdRef.current) return;
+    // Novēlota atbilde (piem., AI čats), kas sākta pirms konta maiņas vai "Notīrīt datus",
+    // nedrīkst nonākt nākamā lietotāja vai notīrītajos datos
+    if (ownerId !== userIdRef.current || dataGen !== dataGenRef.current) return;
     setData((prev) => {
       if (!prev) return prev;
       let next = fn(prev);
@@ -176,7 +179,7 @@ export function AppProvider({ children }) {
       saveTimer.current = setTimeout(flush, 350);
       return next;
     });
-  }, [flush, ownerId]);
+  }, [flush, ownerId, dataGen]);
 
   const startSession = (r) => {
     resetSaving();
@@ -234,6 +237,28 @@ export function AppProvider({ children }) {
   const deleteAccount = async () => {
     await authCall('/api/me', { method: 'DELETE' });
     leave('Konts dzēsts.');
+  };
+
+  // "Notīrīt datus": serveris visu dzēš vienā transakcijā. Ja atbilde pazūd, bet serveris jau notīrīja,
+  // nākamā saglabāšana saņem 409 un ielādē tukšos datus.
+  const clearData = async () => {
+    const epoch = epochRef.current;
+    clearTimeout(saveTimer.current); // gaidošās izmaiņas pēc veiksmes atmet, pēc kļūdas nosūta
+    let r;
+    try {
+      r = await authCall('/api/me/clear-data', { method: 'POST' });
+    } catch (e) {
+      flushRef.current?.();
+      throw e;
+    }
+    if (epoch !== epochRef.current) return; // pa to laiku nomainījies konts
+    resetSaving(); // vecas saglabāšanas un to atbildes vairs neņem vērā
+    versionRef.current = r.dataVersion;
+    dataGenRef.current += 1;
+    setDataGen(dataGenRef.current);
+    clearStudyDrafts();
+    setData(emptyClientData());
+    setSaveError('');
   };
 
   // AI piekrišana (datu nosūtīšana uz DeepSeek): true -> piekrīt, false -> atsauc
@@ -296,7 +321,7 @@ export function AppProvider({ children }) {
   }, []);
 
   return (
-    <AppContext.Provider value={{ status, user, data, notice, saveError, setSaveError, config, aiUsage, update, register, login, logout, saveProfile, deleteAccount, setAiConsent, exportData, api, refreshUser, changePassword, isActiveUser }}>
+    <AppContext.Provider value={{ status, user, data, notice, saveError, setSaveError, config, aiUsage, update, register, login, logout, saveProfile, deleteAccount, clearData, setAiConsent, exportData, api, refreshUser, changePassword, isActiveUser }}>
       {children}
     </AppContext.Provider>
   );

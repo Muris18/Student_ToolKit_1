@@ -5,7 +5,6 @@ import Card from '../components/Card';
 import Button from '../components/Button';
 import SubjectManager from '../features/profile/SubjectManager';
 import { useApp } from '../lib/AppContext';
-import { emptyClientData } from '../lib/emptyData';
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import { isPremium } from '../lib/plans';
 
@@ -142,17 +141,24 @@ function PasswordCard() {
 }
 
 function DangerZone() {
-  const { user, update, deleteAccount, setAiConsent, exportData, api } = useApp();
+  const { user, clearData, deleteAccount, setAiConsent, exportData } = useApp();
   const [error, setError] = useState('');
+  const [clearing, setClearing] = useState(false);
+  const [cleared, setCleared] = useState(false);
   const run = (fn) => async () => {
     setError('');
+    setCleared(false);
     try { await fn(); } catch (err) { setError(err.message); }
   };
-  // Eksāmenu datumi glabājas atsevišķā tabulā, tāpēc tos dzēš ar savu pieprasījumu
-  const clearData = async () => {
-    if (!window.confirm('Notīrīt visus savus datus?')) return;
-    await api('/api/me/exam-dates', { method: 'DELETE', body: { all: true } });
-    update(() => emptyClientData(), { activity: false });
+  const confirmClear = async () => {
+    if (!window.confirm('Notīrīt visus savus mācību datus? To nevar atsaukt.')) return;
+    setClearing(true);
+    try {
+      await clearData();
+      setCleared(true);
+    } finally {
+      setClearing(false);
+    }
   };
   const consentDate = user.aiConsentAt ? new Date(user.aiConsentAt).toLocaleDateString('lv-LV') : null;
   return (
@@ -175,11 +181,12 @@ function DangerZone() {
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
           <p className="text-sm text-slate-500">Notīrīt visu (priekšmetus, termiņus, uzdevumus, testus, čatu, eksāmenu datumus), paturot kontu — vai dzēst kontu pavisam.</p>
           <div className="flex gap-2 shrink-0">
-            <Button variant="secondary" onClick={run(clearData)}>Notīrīt datus</Button>
+            <Button variant="secondary" disabled={clearing} onClick={run(confirmClear)}>{clearing ? 'Notīra…' : 'Notīrīt datus'}</Button>
             <Button variant="danger" onClick={run(() => window.confirm('Dzēst kontu? To nevar atsaukt.') && deleteAccount())}>Dzēst kontu</Button>
           </div>
         </div>
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {cleared && <p className="text-sm text-emerald-700" role="status">Dati notīrīti.</p>}
+        {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
       </div>
     </Card>
   );

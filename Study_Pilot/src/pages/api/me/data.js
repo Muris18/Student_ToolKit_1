@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   for (const key of Object.keys(base)) next[key] = Array.isArray(incoming[key]) ? incoming[key] : base[key];
   // Eksāmenu mēģinājumi glabājas atsevišķā tabulā un tiek apvienoti (arī tad, ja šī datu versija izrādās novecojusi).
   // users.data->examAttempts paliek nemainīts kā vecā rezerves kopija.
-  await syncAttempts(user.id, incoming.examAttempts);
+  await syncAttempts(user.id, incoming.examAttempts, version);
   next.examAttempts = Array.isArray(user.data?.examAttempts) ? user.data.examAttempts : [];
   // Bezmaksas plāna limits: drīkst nepievienot vairāk par limitu (esošie ieraksti paliek arī pēc Premium beigām)
   if (!isPremium(user)) {

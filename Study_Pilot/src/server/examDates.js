@@ -25,5 +25,3 @@ export const saveExamDate = (userId, subject, grade, date) =>
 
 export const deleteExamDate = (userId, subject, grade) =>
   query('DELETE FROM user_exam_dates WHERE user_id = $1 AND subject = $2 AND grade = $3', [userId, subject, grade]);
-
-export const deleteAllExamDates = (userId) => query('DELETE FROM user_exam_dates WHERE user_id = $1', [userId]);

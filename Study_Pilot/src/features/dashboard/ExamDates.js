@@ -3,8 +3,8 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import { inputCls, labelCls } from '../../components/AppShell';
 import { useApp } from '../../lib/AppContext';
-import { daysUntil, fmtDate } from '../../lib/helpers';
-import { daysLeftText, examName, rigaToday, lastAllowedDate } from '../../lib/examDates';
+import { fmtDate } from '../../lib/helpers';
+import { daysLeftText, examName, rigaToday, lastAllowedDate, daysBetween } from '../../lib/examDates';
 
 const keyOf = (x) => `${x.grade}|${x.subject}`;
 
@@ -43,6 +43,14 @@ export default function ExamDates({ exams }) {
   const [editing, setEditing] = useState(null); // { key, date }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [focusId, setFocusId] = useState(null); // kur atgriezt fokusu, kad pogas vai forma pazūd
+
+  // Gaida, kamēr beidzas saglabāšana, jo atspējotu pogu nevar fokusēt
+  useEffect(() => {
+    if (!focusId || busy) return;
+    (document.getElementById(focusId) || document.getElementById('exam-list'))?.focus();
+    setFocusId(null);
+  }, [focusId, busy]);
 
   const today = rigaToday();
   const limits = { min: today, max: lastAllowedDate(today) };
@@ -60,30 +68,34 @@ export default function ExamDates({ exams }) {
   };
   const add = (e) => {
     e.preventDefault();
-    if (current && newDate) run(async () => { await save(current, newDate); setNewDate(''); setSelected(''); });
+    if (current && newDate) run(async () => { await save(current, newDate); setNewDate(''); setSelected(''); setFocusId('exam-pick'); });
   };
   const saveEdit = (e, exam) => {
     e.preventDefault();
-    run(async () => { await save(exam, editing.date); setEditing(null); });
+    run(async () => { await save(exam, editing.date); setEditing(null); setFocusId(`exam-edit-${keyOf(exam)}`); });
+  };
+  const cancelEdit = () => {
+    setFocusId(`exam-edit-${editing.key}`);
+    setEditing(null);
   };
 
   return (
     <Card title="🎓 Mani eksāmeni" subtitle="Valsts eksāmeni, kuriem gatavojies, un atlikušās dienas">
       {loadError ? (
         <div className="space-y-3">
-          <p className="text-sm text-rose-600">{loadError}</p>
-          <Button variant="secondary" onClick={reload} className="text-xs py-1.5 px-3">Mēģināt vēlreiz</Button>
+          <p className="text-sm text-rose-700" role="alert">{loadError}</p>
+          <Button variant="secondary" onClick={reload} className="text-xs py-1.5 px-3 mobile:min-h-11">Mēģināt vēlreiz</Button>
         </div>
       ) : !dates ? (
-        <p className="text-sm text-slate-400">Ielādē…</p>
+        <p className="text-sm text-slate-400" role="status">Ielādē…</p>
       ) : (
-        <div className="space-y-4">
+        <div id="exam-list" tabIndex={-1} className="space-y-4">
           {dates.length === 0 && <p className="text-sm text-slate-500">Pievieno sava eksāmena datumu, un šeit redzēsi, cik dienu atlicis.</p>}
 
           {dates.length > 0 && (
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {dates.map((exam) => {
-                const n = daysUntil(exam.date);
+                const n = daysBetween(today, exam.date);
                 const key = keyOf(exam);
                 const isEditing = editing?.key === key;
                 return (
@@ -93,14 +105,14 @@ export default function ExamDates({ exams }) {
                     <p className="text-xs text-slate-500">{fmtDate(exam.date)}</p>
                     {isEditing ? (
                       <form onSubmit={(e) => saveEdit(e, exam)} className="flex flex-wrap items-center gap-2 mt-3">
-                        <input type="date" required {...limits} value={editing.date} onChange={(e) => setEditing({ key, date: e.target.value })} className={`${inputCls} flex-1 min-w-[10rem]`} aria-label={`Jauns datums: ${examName(exam)}`} />
-                        <Button type="submit" disabled={busy} className="text-xs py-2 px-3">Saglabāt</Button>
-                        <Button type="button" variant="ghost" onClick={() => setEditing(null)} className="text-xs py-2 px-3">Atcelt</Button>
+                        <input type="date" required autoFocus {...limits} value={editing.date} onChange={(e) => setEditing({ key, date: e.target.value })} className={`${inputCls} flex-1 min-w-[10rem]`} aria-label={`Jauns datums: ${examName(exam)}`} />
+                        <Button type="submit" disabled={busy} className="text-xs py-2 px-3 mobile:min-h-11">Saglabāt</Button>
+                        <Button type="button" variant="ghost" disabled={busy} onClick={cancelEdit} className="text-xs py-2 px-3 mobile:min-h-11">Atcelt</Button>
                       </form>
                     ) : (
                       <div className="flex gap-2 mt-3">
-                        <Button variant="secondary" disabled={busy} onClick={() => { setError(''); setEditing({ key, date: exam.date }); }} className="text-xs py-2 px-3" aria-label={`Mainīt datumu: ${examName(exam)}`}>Mainīt</Button>
-                        <Button variant="ghost" disabled={busy} onClick={() => window.confirm(`Noņemt "${examName(exam)}" datumu?`) && run(() => remove(exam))} className="text-xs py-2 px-3" aria-label={`Noņemt: ${examName(exam)}`}>Noņemt</Button>
+                        <Button id={`exam-edit-${key}`} variant="secondary" disabled={busy} onClick={() => { setError(''); setEditing({ key, date: exam.date }); }} className="text-xs py-2 px-3 mobile:min-h-11" aria-label={`Mainīt datumu: ${examName(exam)}`}>Mainīt</Button>
+                        <Button variant="ghost" disabled={busy} onClick={() => window.confirm(`Noņemt "${examName(exam)}" datumu?`) && run(async () => { await remove(exam); setFocusId('exam-pick'); })} className="text-xs py-2 px-3 mobile:min-h-11" aria-label={`Noņemt: ${examName(exam)}`}>Noņemt</Button>
                       </div>
                     )}
                   </li>
@@ -121,10 +133,10 @@ export default function ExamDates({ exams }) {
                 <label className={labelCls} htmlFor="exam-date">Datums</label>
                 <input id="exam-date" type="date" required {...limits} value={newDate} onChange={(e) => setNewDate(e.target.value)} className={inputCls} />
               </div>
-              <Button type="submit" disabled={busy || !newDate}>Pievienot</Button>
+              <Button type="submit" disabled={busy || !newDate} className="mobile:min-h-11">Pievienot</Button>
             </form>
           )}
-          {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
+          {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
         </div>
       )}
     </Card>

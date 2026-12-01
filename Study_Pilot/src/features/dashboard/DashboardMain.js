@@ -6,7 +6,7 @@ import CountUp from '../../components/CountUp';
 import SubjectManager from '../profile/SubjectManager';
 import { useApp } from '../../lib/AppContext';
 import { gradeLabel, upcoming, daysUntil, overallStats, subjectName, fmtDate } from '../../lib/helpers';
-import { daysLeftText, examName } from '../../lib/examDates';
+import { daysLeftText, examName, rigaToday, daysBetween } from '../../lib/examDates';
 
 // examDates: valsts eksāmenu datumi (null, kamēr ielādē)
 export default function DashboardMain({ examDates }) {
@@ -14,14 +14,15 @@ export default function DashboardMain({ examDates }) {
   const router = useRouter();
   const p = user.profile;
   const nextExam = upcoming(data, { examsOnly: true, limit: 1 })[0];
-  const nextStateExam = (examDates || []).find((e) => daysUntil(e.date) >= 0); // saraksts jau sakārtots pēc datuma
+  const today = rigaToday(); // valsts eksāmena dienas skaita pēc Latvijas datuma, tāpat kā serveris
+  const nextStateExam = (examDates || []).find((e) => e.date >= today); // saraksts jau sakārtots pēc datuma
   const stats = overallStats(data);
   const isNew = data.subjects.length === 0;
   const [editingSubjects, setEditingSubjects] = useState(isNew);
 
   const steps = [
     { done: data.subjects.length > 0, label: 'Pievieno savus priekšmetus', href: '/profile' },
-    { done: data.tasks.length > 0 || (examDates || []).length > 0, label: 'Ieliec pirmo termiņu vai eksāmena datumu', href: '/planner' },
+    { done: data.tasks.length > 0 || (examDates || []).length > 0, label: 'Ieliec pirmo termiņu plānotājā vai eksāmena datumu zemāk', href: '/planner' },
     { done: (data.examAttempts || []).length > 0, label: 'Izmēģini valsts eksāmena uzdevumu', href: '/exams' },
     { done: data.quizResults.length > 0, label: 'Izpildi pirmo testu (AI to sastāda pēc tavām kļūdām)', href: '/exams?mode=quiz' },
   ];
@@ -30,7 +31,7 @@ export default function DashboardMain({ examDates }) {
   let line = 'Sāc ar savu priekšmetu pievienošanu — tad vari plānot termiņus, krāt uzdevumus un veidot testus.';
   // Sveicienā rāda tuvāko: valsts eksāmenu vai plānotāja eksāmenu / pārbaudes darbu
   if (nextStateExam && (!nextExam || nextStateExam.date <= nextExam.dueDate)) {
-    const n = daysUntil(nextStateExam.date);
+    const n = daysBetween(today, nextStateExam.date);
     line = n === 0
       ? `Šodien eksāmens: ${examName(nextStateExam)}. Veiksmi!`
       : `Līdz eksāmenam (${examName(nextStateExam)}) ${daysLeftText(n)} (${fmtDate(nextStateExam.date)}).`;
@@ -39,8 +40,11 @@ export default function DashboardMain({ examDates }) {
     line = n === 0
       ? `Šodien: ${nextExam.title} (${subjectName(data, nextExam.subjectId)}). Veiksmi!`
       : `Līdz "${nextExam.title}" ${daysLeftText(n)} (${fmtDate(nextExam.dueDate)}).`;
-  } else if (!isNew && examDates) {
-    line = 'Nav ieplānotu eksāmenu. Pievieno eksāmena datumu zemāk, lai redzētu atskaiti.';
+  } else if (!isNew) {
+    // Kamēr datumi ielādējas (vai ielāde neizdevās), nesakām, ka eksāmenu nav
+    line = examDates
+      ? 'Nav ieplānotu eksāmenu. Pievieno eksāmena datumu zemāk, lai redzētu atskaiti.'
+      : 'Šeit redzēsi, cik laika atlicis līdz tuvākajam eksāmenam.';
   }
 
   return (

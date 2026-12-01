@@ -12,7 +12,14 @@ export function addDays(date, days) {
   return d.toISOString().slice(0, 10);
 }
 
-export const lastAllowedDate = (today) => `${Number(today.slice(0, 4)) + MAX_YEARS_AHEAD}${today.slice(4)}`;
+// 29. februārim pēc MAX_YEARS_AHEAD gadiem var nebūt atbilstoša datuma, tad ņem 28. februāri
+export function lastAllowedDate(today) {
+  const monthDay = today.slice(4) === '-02-29' ? '-02-28' : today.slice(4);
+  return `${Number(today.slice(0, 4)) + MAX_YEARS_AHEAD}${monthDay}`;
+}
+
+// Pilnas dienas no `from` līdz `to` (negatīvs, ja `to` ir agrāk). Rēķina UTC, tāpēc pulksteņa maiņa neietekmē.
+export const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 
 // "atlikusi 1 diena", "atlikušas 5 dienas" (1, 21, 31 … ir vienskaitlis, bet 11 nav)
 export function daysLeftText(n) {

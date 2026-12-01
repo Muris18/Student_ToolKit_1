@@ -11,11 +11,19 @@ export const simKey = (userId, docId) => `${SIM_PREFIX}${userId}-${docId}`;
 
 const browser = (name) => { try { return window[name]; } catch (e) { return null; } };
 
-export function clearUserBrowserData(local = browser('localStorage'), session = browser('sessionStorage')) {
+function remove(local, session, localKeys) {
   try {
     // Vispirms savāc atslēgas: dzēšot cikla laikā, numerācija nobīdās
     const keys = Array.from({ length: local.length }, (_, i) => local.key(i));
-    keys.filter((k) => k && (k.startsWith(SIM_PREFIX) || LOCAL_KEYS.includes(k))).forEach((k) => local.removeItem(k));
+    keys.filter((k) => k && (k.startsWith(SIM_PREFIX) || localKeys.includes(k))).forEach((k) => local.removeItem(k));
   } catch (e) {}
   try { SESSION_KEYS.forEach((k) => session.removeItem(k)); } catch (e) {}
 }
+
+// Izrakstīšanās un konta dzēšana: viss, kas pieder kontam
+export const clearUserBrowserData = (local = browser('localStorage'), session = browser('sessionStorage')) =>
+  remove(local, session, LOCAL_KEYS);
+
+// "Notīrīt datus": tikai nepabeigtie darbi (simulācijas, AI melnraksts); konts paliek pieslēgts
+export const clearStudyDrafts = (local = browser('localStorage'), session = browser('sessionStorage')) =>
+  remove(local, session, []);

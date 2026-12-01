@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { hasDb, mkUser, cleanup, mockReq, mockRes } from './helpers/db.js';
-import { examDateProblem, rigaToday, addDays, daysLeftText, examName } from '../src/lib/examDates';
+import { examDateProblem, rigaToday, addDays, daysLeftText, examName, daysBetween, lastAllowedDate } from '../src/lib/examDates';
 
 describe('atpakaļskaitīšanas teksti', () => {
   it('locījums atbilst dienu skaitam', () => {
@@ -30,6 +30,17 @@ describe('eksāmena datuma pārbaude', () => {
     for (const bad of ['2026-11-30', '2028-12-02', '2027-02-30', '20.05.2027', '', null, 20270520]) {
       expect(examDateProblem(bad, today), String(bad)).toBeTruthy();
     }
+  });
+
+  it('29. februārī tālākais atļautais datums ir īsts datums', () => {
+    expect(lastAllowedDate('2028-02-29')).toBe('2030-02-28');
+    expect(lastAllowedDate('2026-12-01')).toBe('2028-12-01');
+  });
+
+  it('atlikušās dienas skaita no dotās šodienas, arī pāri pulksteņa maiņai', () => {
+    expect(daysBetween('2026-12-01', '2026-12-01')).toBe(0);
+    expect(daysBetween('2027-03-27', '2027-03-29')).toBe(2);
+    expect(daysBetween('2026-12-02', '2026-12-01')).toBe(-1);
   });
 
   it('šodienu rēķina pēc Rīgas laika (ziemā UTC+2)', () => {
@@ -94,18 +105,22 @@ describe.skipIf(!hasDb)('Valsts eksāmenu datumi (PostgreSQL)', () => {
   it('bez pieslēgšanās → 401, cits izcelsmes avots → 403, vecā cilne → 409', async () => {
     expect((await run({ method: 'GET' })).statusCode).toBe(401);
     expect((await run({ method: 'PUT', body: { ...option, date: soon }, cookie: token, headers: { origin: 'https://ļaunais.example' } })).statusCode).toBe(403);
-    expect((await run({ method: 'DELETE', body: { all: true }, cookie: token, headers: { 'x-sp-user': other.id } })).statusCode).toBe(409);
+    expect((await run({ method: 'DELETE', body: option, cookie: token, headers: { 'x-sp-user': other.id } })).statusCode).toBe(409);
+  });
+
+  it('dzēšot nederīgu klasi vai priekšmetu → 400, nevis servera kļūda', async () => {
+    for (const body of [{ ...option, grade: 100000 }, { ...option, grade: 0 }, { subject: 'a\u0000b', grade: 12 }, { subject: 'x'.repeat(81), grade: 12 }, { all: true }]) {
+      expect((await run({ method: 'DELETE', body, cookie: token })).statusCode, JSON.stringify(body).slice(0, 60)).toBe(400);
+    }
   });
 
   it('datums ir datu eksportā', async () => {
     const out = await db.exportUser(await db.findById(user.id));
-    expect(out.examDates).toEqual([{ ...option, date: later }]);
+    expect(out.examDates).toEqual([{ ...option, date: later, updatedAt: expect.any(Date) }]);
   });
 
-  it('dzēš vienu datumu un visus uzreiz', async () => {
+  it('dzēš datumu', async () => {
     expect((await run({ method: 'DELETE', body: option, cookie: token })).body.dates).toEqual([]);
-    await run({ method: 'PUT', body: { ...option, date: soon }, cookie: token });
-    expect((await run({ method: 'DELETE', body: { all: true }, cookie: token })).body.dates).toEqual([]);
   });
 
   it('dzēšot kontu, datumi tiek izdzēsti līdzi', async () => {

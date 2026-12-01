@@ -215,8 +215,9 @@ export async function getAttempts(userId) {
 export async function dataWithAttempts(user) {
   return { ...user.data, examAttempts: await getAttempts(user.id) };
 }
-// Apvieno klienta mēģinājumus ar tabulu: uzvar jaunākais `at`, nekas netiek dzēsts (novecojis klients nevar izdzēst citu ierīču mēģinājumus)
-export async function syncAttempts(userId, list) {
+// Apvieno klienta mēģinājumus ar tabulu: uzvar jaunākais `at`, nekas netiek dzēsts (novecojis klients nevar izdzēst citu ierīču mēģinājumus).
+// version: klienta datu versija. Ja dati notīrīti pēc tās, mēģinājumus nepieņem (citādi vecā ierīce tos atjaunotu).
+export async function syncAttempts(userId, list, version = null) {
   const valid = new Map();
   for (const a of Array.isArray(list) ? list : []) {
     const id = Number(a?.taskId);
@@ -231,15 +232,40 @@ export async function syncAttempts(userId, list) {
   if (!changed.length) return;
   await pool.query(
     `INSERT INTO exam_attempts (user_id, task_id, correct, at)
-     SELECT $1, t, c, a FROM unnest($2::int[], $3::boolean[], $4::timestamptz[]) AS x(t, c, a)
+     SELECT $1, t, c, a FROM unnest($2::int[], $3::boolean[], $4::timestamptz[]) AS x(t, c, a),
+       -- FOR SHARE gaida, kamēr beidzas vienlaicīga notīrīšana, un tad pārbauda nosacījumu no jauna
+       (SELECT id FROM users WHERE id = $1 AND ($5::int IS NULL OR data_cleared_version <= $5::int) FOR SHARE) AS u
      ON CONFLICT (user_id, task_id) DO UPDATE SET correct = EXCLUDED.correct, at = EXCLUDED.at WHERE EXCLUDED.at >= exam_attempts.at`,
-    [userId, changed.map((v) => v.id), changed.map((v) => v.correct), changed.map((v) => v.at)]
+    [userId, changed.map((v) => v.id), changed.map((v) => v.correct), changed.map((v) => v.at), version]
   );
   // Atstāj jaunākos MAX_ATTEMPTS
   await pool.query(
     `DELETE FROM exam_attempts WHERE user_id = $1 AND task_id NOT IN (SELECT task_id FROM exam_attempts WHERE user_id = $1 ORDER BY at DESC LIMIT $2)`,
     [userId, MAX_ATTEMPTS]
   );
+}
+// "Notīrīt datus": vienā transakcijā iztukšo mācību datus (arī veco mēģinājumu kopiju), eksāmenu mēģinājumus un datumus.
+// Konts un profils paliek. Datu versija pieaug, tāpēc citas ierīces saņem 409 un ielādē tukšos datus. Atgriež jauno versiju.
+// Versija pieaug par 2: lapas aizvēršanas saglabāšana apsteidz klienta zināmo versiju par 1 (AppContext flush ar force),
+// un ar +1 tā sakristu ar jauno versiju un atjaunotu notīrīto.
+export async function clearUserData(userId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      'UPDATE users SET data = $2, data_version = data_version + 2, data_cleared_version = data_version + 2 WHERE id = $1 RETURNING data_version',
+      [userId, emptyData()]
+    );
+    await client.query('DELETE FROM exam_attempts WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM user_exam_dates WHERE user_id = $1', [userId]);
+    await client.query('COMMIT');
+    return rows[0]?.data_version ?? 0;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 export async function currentDataVersion(id) {
   const { rows } = await pool.query('SELECT data_version FROM users WHERE id = $1', [id]);
@@ -262,7 +288,8 @@ export async function exportUser(user) {
   );
   const sessions = await pool.query('SELECT created_at, expires_at FROM sessions WHERE user_id = $1 ORDER BY created_at', [user.id]);
   const examDates = await pool.query(
-    "SELECT subject, grade::int AS grade, to_char(exam_date, 'YYYY-MM-DD') AS date FROM user_exam_dates WHERE user_id = $1 ORDER BY exam_date, subject",
+    `SELECT subject, grade::int AS grade, to_char(exam_date, 'YYYY-MM-DD') AS date, updated_at AS "updatedAt"
+     FROM user_exam_dates WHERE user_id = $1 ORDER BY exam_date, subject`,
     [user.id]
   );
   return {

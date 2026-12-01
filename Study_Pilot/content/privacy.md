@@ -102,7 +102,7 @@ Mēs nepārdodam tavus datus un neizmantojam tos reklāmai. Tavi dati netiek izm
 - **E-pasta sūtīšanas pakalpojums** (Brevo, Sendinblue SAS, Francija, vai Resend, ASV — atkarībā no iestatījumiem) — tikai, ja e-pasta apstiprināšana ir ieslēgta. Tas saņem tavu e-pastu un vēstules saturu (apstiprināšanas vai paroles atjaunošanas saiti).
 - **DeepSeek** — AI pakalpojums, kas ģenerē AI skolotāja atbildes un Testa režīma testus. Kad uzdod jautājumu AI skolotājam, DeepSeek saņem tavu jautājumu, pēdējās 6 čata ziņas un saistītos eksāmenu uzdevumus. Kad Testa režīmā AI veido testu, DeepSeek saņem priekšmetu, klasi un valsts eksāmenu uzdevumus, kuros esi kļūdījies (vai, ja kļūdu vēl nav, nejauši izvēlētus eksāmena uzdevumus). Kad sadaļā „Pārbaudes darbi” AI gatavo materiālus, DeepSeek saņem priekšmetu, klasi, pārbaudes darba tēmu, tavas piezīmes un atrastos Vikipēdijas rakstu fragmentus. Ja eksāmena simulācijā izvēlies AI vērtējumu, DeepSeek saņem tavas atbildes uz atvērtajiem uzdevumiem, pašus uzdevumus un vērtēšanas kritērijus. Tavs vārds, e-pasts un skola **netiek** nosūtīti. DeepSeek savā [privātuma politikā](https://chat.deepseek.com/downloads/DeepSeek%20Privacy%20Policy.html) norāda, ka glabā datus serveros Ķīnā, var tos izmantot savu pakalpojumu uzlabošanai un glabā tos, kamēr ir aktīvs konts (mūsu platformas DeepSeek konts), vai ilgāk, ja to prasa likums. Mēs to nevaram ietekmēt, un tavus jautājumus no DeepSeek izdzēst nevaram. **DeepSeek apstrādā datus ārpus Eiropas Savienības (Ķīnā)**, kur personas datu aizsardzības līmenis var būt zemāks nekā ES un tev var nebūt tādu pašu tiesību aizsardzības līdzekļu.
 
-  Tāpēc pirms pirmā jautājuma AI skolotājam mēs tev parādām šo brīdinājumu un lūdzam skaidru piekrišanu (VDAR 49. panta 1. punkta a) apakšpunkts). Ja nepiekrīti, AI skolotājs nav pieejams, un Testa režīms testus veido tikai no īstiem VIAA uzdevumiem, bez DeepSeek. Visas pārējās platformas funkcijas strādā kā parasti. Piekrišanu vari atsaukt jebkurā laikā profila sadaļā "Dati"; tas neietekmē jau nosūtītos jautājumus. **Nelieto AI čatā savus personas datus** (vārdu, adresi, tālruni u.c.).
+  Tāpēc pirms pirmā jautājuma AI skolotājam mēs tev parādām šo brīdinājumu un lūdzam skaidru piekrišanu (VDAR 49. panta 1. punkta a) apakšpunkts). Ja nepiekrīti, AI skolotājs nav pieejams, un Testa režīms testus veido tikai no īstiem VIAA uzdevumiem, bez DeepSeek. Visas pārējās platformas funkcijas strādā kā parasti. Piekrišanu vari atsaukt jebkurā laikā profila sadaļā "Dati un privātums"; tas neietekmē jau nosūtītos jautājumus. **Nelieto AI čatā savus personas datus** (vārdu, adresi, tālruni u.c.).
 
 Ja to pieprasīs likums (piemēram, tiesībsargājošās iestādes), mēs varam būt spiesti nodot datus arī valsts iestādēm.
 
@@ -125,8 +125,8 @@ Saskaņā ar Vispārīgo datu aizsardzības regulu (VDAR) tev ir tiesības:
 - **labot** datus — profilā vari mainīt vārdu, klasi, skolu u.c.; e-pasta adresi pagaidām var nomainīt, rakstot uz **jautajumi@studypilot.lv**;
 - **dzēst** datus — profilā vari notīrīt visus savus mācību datus vai dzēst visu kontu;
 - **ierobežot apstrādi** un **iebilst** pret apstrādi, kas balstīta uz leģitīmajām interesēm;
-- **saņemt savus datus** pārnesamā formātā — profila sadaļā "Dati" ar pogu "Lejupielādēt manus datus" (JSON fails);
-- **atsaukt piekrišanu** AI skolotājam — profila sadaļā "Dati";
+- **saņemt savus datus** pārnesamā formātā — profila sadaļā "Dati un privātums" ar pogu "Lejupielādēt manus datus" (JSON fails);
+- **atsaukt piekrišanu** AI skolotājam — profila sadaļā "Dati un privātums";
 - **iesniegt sūdzību** Datu valsts inspekcijā (www.dvi.gov.lv), ja uzskati, ka tavi dati apstrādāti nelikumīgi.
 
 Pieprasījumus sūti uz **jautajumi@studypilot.lv** no e-pasta, ar kuru esi reģistrējies, lai varam pārliecināties, ka tas tiešām esi tu. Atbildēsim viena mēneša laikā. Ja esi jaunāks par 18 gadiem, pieprasījumu var iesniegt arī tavs vecāks.

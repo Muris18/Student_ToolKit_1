@@ -1,11 +1,11 @@
 import { allow, requireUser } from '../../../server/http';
 import { limited } from '../../../server/security';
-import { examOptions, listExamDates, saveExamDate, deleteExamDate, deleteAllExamDates } from '../../../server/examDates';
+import { examOptions, listExamDates, saveExamDate, deleteExamDate } from '../../../server/examDates';
 import { examDateProblem } from '../../../lib/examDates';
 
 // GET    -> { dates: [{ subject, grade, date }], options: [{ subject, grade }] }
 // PUT    { subject, grade, date } -> pievieno vai maina datumu
-// DELETE { subject, grade } vai { all: true } -> dzēš
+// DELETE { subject, grade } -> dzēš (visus uzreiz dzēš /api/me/clear-data)
 // PUT un DELETE atbild ar atjaunoto { dates }
 export default async function handler(req, res) {
   if (!allow(req, res, ['GET', 'PUT', 'DELETE'])) return;
@@ -17,12 +17,11 @@ export default async function handler(req, res) {
   }
   if (limited(res, `examdates:${user.id}`, 60, 600)) return;
 
-  const { subject, grade, date, all } = req.body || {};
-  if (req.method === 'DELETE' && all === true) {
-    await deleteAllExamDates(user.id);
-    return res.status(200).json({ dates: [] });
-  }
-  if (typeof subject !== 'string' || !Number.isInteger(grade)) return res.status(400).json({ error: 'Izvēlies eksāmenu' });
+  const { subject, grade, date } = req.body || {};
+  // Robežas kā tabulā (migrācija 011); NUL simbolu PostgreSQL tekstā nepieņem
+  const known = typeof subject === 'string' && subject.length >= 1 && subject.length <= 80 && !subject.includes('\u0000')
+    && Number.isInteger(grade) && grade >= 1 && grade <= 12;
+  if (!known) return res.status(400).json({ error: 'Izvēlies eksāmenu' });
 
   if (req.method === 'DELETE') {
     await deleteExamDate(user.id, subject, grade);
