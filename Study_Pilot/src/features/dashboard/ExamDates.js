@@ -105,7 +105,7 @@ export default function ExamDates({ exams }) {
                     <p className="text-xl font-bold text-slate-800 mt-1 first-letter:uppercase">{daysLeftText(n)}</p>
                     <p className="text-xs text-slate-500">{fmtDate(exam.date)}</p>
                     {n > 0 && !isEditing && (
-                      <Link href={{ pathname: '/plan', query: { grade: exam.grade, subject: exam.subject } }} className="inline-flex items-center mt-1 py-1 mobile:min-h-11 text-xs font-semibold text-accent hover:underline">Mans plāns šim eksāmenam</Link>
+                      <Link href={{ pathname: '/plan', query: { grade: exam.grade, subject: exam.subject } }} className="inline-flex items-center mt-1 py-2 mobile:min-h-11 text-xs font-semibold text-accent hover:underline" aria-label={`Mans plāns šim eksāmenam: ${examName(exam)}`}>Mans plāns šim eksāmenam</Link>
                     )}
                     {isEditing ? (
                       <form onSubmit={(e) => saveEdit(e, exam)} className="flex flex-wrap items-center gap-2 mt-3">

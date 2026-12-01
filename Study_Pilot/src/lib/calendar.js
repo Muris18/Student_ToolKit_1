@@ -26,7 +26,8 @@ export function monthGrid(key) {
 export function eventsByDay(tasks = [], examDates = []) {
   const map = {};
   const add = (date, event) => { if (date) (map[date] = map[date] || []).push(event); };
-  for (const e of examDates || []) add(e.date, { id: `state-${e.grade}-${e.subject}`, title: `Valsts eksāmens: ${examName(e)}`, kind: 'state', done: false, href: '/dashboard' });
+  // Valsts eksāmena ieraksts ved uz tā plānu (kalendārs pats ir sākumlapā)
+  for (const e of examDates || []) add(e.date, { id: `state-${e.grade}-${e.subject}`, title: `Valsts eksāmens: ${examName(e)}`, kind: 'state', done: false, href: `/plan?grade=${e.grade}&subject=${encodeURIComponent(e.subject)}` });
   for (const t of tasks) {
     add(t.dueDate, {
       id: t.id, title: t.title, kind: isExamType(t.type) ? 'exam' : 'task', done: t.status === 'completed',

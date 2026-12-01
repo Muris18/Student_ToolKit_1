@@ -24,6 +24,13 @@ describe('priekšmets pēc jautājuma (AI avoti)', () => {
     expect(detectSubject('')).toBeNull();
   });
 
+  it('viena vārda divas formas dod vienu meklēšanas terminu, un dolāru cenas nav formula', () => {
+    expect(buildTsQuery('romānam romānu')).toBe('roma:*');
+    expect(buildTsQuery('fotosintēze fotosintēzes').split(' | ')).toHaveLength(1);
+    expect(detectSubject('It costs $5 or $10, how to say it?')).toBeNull();
+    expect(detectSubject('Kas ir $x$?')).toBe('matemātika');
+  });
+
   it('vispārīgie vārdi meklēšanā neskaitās', () => {
     expect(buildTsQuery('Dod man pirmo mājienu, kura atbilde ir pareiza?')).toBe('');
   });
@@ -62,10 +69,15 @@ describe.skipIf(!hasDb)('F6 ar datubāzi', () => {
       subject: SUBJECT, grade: 12, year: 2096, session: 'tests', title: 'Avotu tests',
       tasks: [{ number: '1.1', kind: 'open', answer: 'a', text: 'Zzkvarkbura un zzplumbonis laboratorijā' }],
     });
+    // Savs matemātikas uzdevums, lai priekšmeta filtra tests strādātu arī datubāzē bez VIAA eksāmeniem (CI)
+    await exams.saveDoc(db.getPool(), {
+      subject: 'matemātika', grade: 12, year: 2096, session: 'it-tests', title: 'Avotu tests (matemātika)',
+      tasks: [{ number: '1.1', kind: 'open', answer: 'a', text: 'Zzkvarkbura vienādojumā' }],
+    });
     user = await mkUser(db, 'f6');
   });
   afterAll(async () => {
-    await db.query('DELETE FROM exam_documents WHERE subject = $1', [SUBJECT]);
+    await db.query("DELETE FROM exam_documents WHERE subject = $1 OR (year = 2096 AND session = 'it-tests')", [SUBJECT]);
     await cleanup(db);
     await db.getPool().end();
   });
@@ -79,6 +91,7 @@ describe.skipIf(!hasDb)('F6 ar datubāzi', () => {
 
   it('matemātikas jautājumam cita priekšmeta uzdevumus neatdod', async () => {
     const found = await ai.findTasks('Vienādojums ar zzkvarkbura un zzplumbonis');
+    expect(found.some((t) => t.year === 2096)).toBe(true);
     expect(found.every((t) => t.subject === 'matemātika')).toBe(true);
   });
 

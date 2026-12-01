@@ -61,29 +61,31 @@ function Topics({ exam }) {
       <ol className="space-y-3">
         {weeks.map((w, i) => (
           <li key={w.from} className={`p-4 rounded-2xl border ${i === 0 ? 'border-indigo-300 bg-indigo-50' : 'border-slate-200 bg-white'}`}>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h4 className="text-sm font-semibold text-slate-900">
               {i === 0 ? 'Šīs 7 dienas' : `${i + 1}. nedēļa`}
               <span className="font-normal text-slate-500"> · {fmtDate(w.from)}{w.to !== w.from ? ` – ${fmtDate(w.to)}` : ''}</span>
-            </h3>
+            </h4>
             {w.kind === 'review' ? (
               <p className="text-sm text-slate-700 mt-2">Atkārtošana: izpildi pilnu eksāmena simulāciju un pārskati kļūdas testa režīmā.</p>
             ) : (
               <ul className="mt-2 space-y-2">
                 {w.topics.map((t) => (
-                  <li key={t.name} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                    <i className={`w-2 h-2 rounded-full self-center shrink-0 ${LEVEL[t.level].dot}`} aria-hidden="true" />
-                    <span className="font-medium text-slate-900 min-w-0 break-words">{cap(t.name)}</span>
-                    <span className="text-xs text-slate-500">
-                      {LEVEL[t.level].label}{t.attempted > 0 ? ` · ${t.correct}/${t.attempted} pareizi` : ''} · {t.total} uzd.{t.repeat ? ' · atkārtoti' : ''}
-                    </span>
+                  <li key={t.name} className="flex items-start gap-2 text-sm">
+                    <i className={`w-2 h-2 mt-1.5 rounded-full shrink-0 ${LEVEL[t.level].dot}`} aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <span className="font-medium text-slate-900 break-words mr-2">{cap(t.name)}</span>
+                      <span className="text-xs text-slate-500">
+                        {LEVEL[t.level].label}{t.attempted > 0 ? ` · ${t.correct}/${t.attempted} pareizi` : ''} · {t.total} uzd.{t.repeat ? ' · atkārtoti' : ''}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
             {i === 0 && (
               <p className="flex flex-wrap gap-x-5 mt-3">
-                <Link href="/exams" className="inline-flex items-center py-1 mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Risināt eksāmena uzdevumus</Link>
-                <Link href="/exams?mode=quiz" className="inline-flex items-center py-1 mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Trenēt kļūdas testā</Link>
+                <Link href="/exams" className="inline-flex items-center py-2 mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Risināt eksāmena uzdevumus</Link>
+                <Link href="/exams?mode=quiz" className="inline-flex items-center py-2 mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Trenēt kļūdas testā</Link>
               </p>
             )}
           </li>

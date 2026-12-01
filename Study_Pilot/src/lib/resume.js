@@ -33,7 +33,7 @@ export function resumeItems({ data, lastExam = null, sims = [], today, limit = 3
   if (lastExam) {
     const fromSim = (data.simulations || []).some((s) => s.docId === lastExam.docId && s.at === lastExam.at);
     items.push({
-      kind: 'exam', title: lastExam.title, detail: fromSim ? 'Pēdējā eksāmena simulācija' : 'Pēdējais eksāmena treniņš',
+      kind: 'exam', title: lastExam.title, detail: fromSim ? 'Pēdējā eksāmena simulācija' : 'Pēdējās atbildes šajā eksāmenā', // arī no testa režīma un istabām
       href: `/exams?doc=${lastExam.docId}`, at: lastExam.at,
     });
   }

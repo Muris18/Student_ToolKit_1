@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
@@ -32,11 +32,15 @@ export default function OfficialExams({ onAskAi }) {
 
   // Saite no sākumlapas vai plāna: ?doc=<id> atver treniņu, ?sim=<id> — simulāciju
   const router = useRouter();
-  const linkDoc = Number(router.query.doc) || null;
-  const linkSim = Number(router.query.sim) || null;
+  const linkId = (v) => (typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null);
+  const linkDoc = linkId(router.query.doc);
+  const linkSim = linkId(router.query.sim);
+  const openedByLink = useRef(false);
   useEffect(() => {
     if (linkSim) { setDocId(null); setSimId(linkSim); }
     else if (linkDoc) { setSimId(null); setDocId(linkDoc); }
+    else if (openedByLink.current) { setDocId(null); setSimId(null); } // pārlūka "Atpakaļ" noņēma parametru
+    openedByLink.current = Boolean(linkDoc || linkSim);
   }, [linkDoc, linkSim]);
   const close = () => {
     setDocId(null);

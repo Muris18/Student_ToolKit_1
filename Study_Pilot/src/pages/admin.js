@@ -69,8 +69,8 @@ function Overview() {
           </p>
           {o.ai.models.length > 0 && (
             <ul className="mt-2 space-y-1 text-xs text-slate-600">
-              {o.ai.models.map((m) => (
-                <li key={`${m.model}-${m.deep}`} className="flex flex-wrap justify-between gap-x-3">
+              {o.ai.models.map((m, i) => (
+                <li key={`${m.model}-${i}`}className="flex flex-wrap justify-between gap-x-3">
                   <span className="break-all">{m.model}{m.deep ? ' (dziļā domāšana)' : ''}: {num(m.tokensIn)} + {num(m.tokensOut)}</span>
                   <strong>{m.cost === null ? 'cena nav norādīta' : `$${m.cost.toFixed(2)}`}</strong>
                 </li>

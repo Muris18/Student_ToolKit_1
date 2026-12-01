@@ -1,6 +1,6 @@
 import { allow, requireUser } from '../../../server/http';
 import { emailEnabled } from '../../../server/email';
-import { findTasks, taskLabel, buildMessages, askDeepSeek, limitFor, deepConfig, reserveUsage, finishUsage, releaseUsage, usageSnapshot, signReply, verifyReply, GLOBAL_LIMIT_MESSAGE } from '../../../server/ai';
+import { findTasks, detectSubject, taskLabel,buildMessages, askDeepSeek, limitFor, deepConfig, reserveUsage, finishUsage, releaseUsage, usageSnapshot, signReply, verifyReply, GLOBAL_LIMIT_MESSAGE } from '../../../server/ai';
 import { isPremium } from '../../../lib/plans';
 
 // POST { message, history?: [{ sender, text, sig? }], deep?: true }
@@ -47,7 +47,9 @@ export default async function handler(req, res) {
   try {
     const grade = user.profile?.level === 'klase' && [9, 12].includes(user.profile.grade) ? user.profile.grade : undefined;
     const earlier = history.filter((m) => m.sender === 'user').slice(-2).map((m) => m.text.slice(0, 400)).join(' ');
-    const tasks = await findTasks(`${earlier} ${message}`.trim(), { grade });
+    // Priekšmetu vispirms nosaka pēc jaunās ziņas; sarunas vēsturi izmanto tikai tad, ja no tās nevar pateikt
+    const subject = detectSubject(message) || detectSubject(earlier);
+    const tasks = await findTasks(`${earlier} ${message}`.trim(), { grade, subject });
     const { reply, usage, model } = await askDeepSeek(buildMessages({ message, history, tasks, deep }), { deep });
     await finishUsage(slot.id, model, usage, weight).catch((e) => console.error('ai_usage atjaunināšana:', e.message));
     // Atbilde jau ir saņemta un ieskaitīta: ja neizdodas nolasīt joslas datus, skolēns to tomēr saņem

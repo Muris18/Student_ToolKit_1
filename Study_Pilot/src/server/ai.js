@@ -165,7 +165,8 @@ const SIGNALS = {
   'latviešu valoda': /komat|teikum|pareizrakstib|locijum|darbibas vard|lietvard|ipasibas vard|apstakla vard|divdab|pieturzim|vardskir|interpunkcij|dzejol|literatur|valodniec|sinonim|antonim/,
   'angļu valoda': /\bgrammar\b|\btenses?\b|\b(present|past) (simple|perfect|continuous)\b|\bessay\b|\bvocabulary\b|\bphrasal\b/,
 };
-const MATH_NOTATION = /\$|²|³|√|π|\d\s*[+*^=]\s*\d|\b[xy]\s*[=^]/;
+// "$...$" skaitās tikai kā formula (ar =, ^, \ vai viens burts), nevis kā divas cenas dolāros
+const MATH_NOTATION = /\$[^$]*[=^\\][^$]*\$|\$[a-z]\$|²|³|√|π|\d\s*[+*^=]\s*\d|\b[xy]\s*[=^]/i;
 export function detectSubject(text) {
   const t = norm(text);
   const only = (list) => (list.length === 1 ? list[0] : null);
@@ -178,25 +179,30 @@ export function detectSubject(text) {
 export function buildTsQuery(text) {
   const words = (norm(text).match(/[\p{L}\p{N}]+/gu) || [])
     .filter((w) => w.length >= 3 && !STOP.has(w));
-  const terms = [...new Set(words.map((w) => (w.length > 6 ? w.slice(0, w.length - 2) : w.length > 4 ? w.slice(0, 4) : w)))].slice(0, 12);
+  const stems = [...new Set(words.map((w) => (w.length > 6 ? w.slice(0, w.length - 2) : w.length > 4 ? w.slice(0, 4) : w)))];
+  // Viena vārda divas formas ("roma", "roman") nedrīkst skaitīties kā divi sakritumi: paliek īsākā, kas aptver abas
+  const terms = stems.filter((t) => !stems.some((o) => o !== t && t.startsWith(o))).slice(0, 12);
   return terms.map((t) => `${t}:*`).join(' | ');
 }
 
-export async function findTasks(text, { grade } = {}, limit = 4) {
+export async function findTasks(text, { grade, subject: given } = {}, limit = 4) {
   const tsq = buildTsQuery(text);
   if (!tsq) return [];
   const terms = tsq.split(' | ');
-  const subject = detectSubject(text);
+  const subject = given !== undefined ? given : detectSubject(text);
   // Ja priekšmets nav zināms, ar vienu kopīgu vārdu nepietiek: vajag vismaz divus (ja jautājumā to ir tik daudz)
   const minHits = subject ? 1 : Math.min(2, terms.length);
+  // MATERIALIZED un OFFSET 0: vaicājumus sagatavo vienreiz, un "hits" katrai rindai rēķina tikai vienu reizi
   const sql = (withGrade) => `
+    WITH wq AS MATERIALIZED (SELECT to_tsquery('simple', w) AS one FROM unnest($3::text[]) w)
     SELECT * FROM (
       SELECT t.number, t.section, t.kind, t.options, t.context, t.figure, t.text, t.answer, t.solution, d.subject, d.grade, d.year, d.session,
              ts_rank(t.tsv, q) AS rank,
-             (SELECT count(*)::int FROM unnest($3::text[]) w WHERE t.tsv @@ to_tsquery('simple', w)) AS hits
+             (SELECT count(*)::int FROM wq WHERE t.tsv @@ wq.one) AS hits
       FROM exam_tasks t
       JOIN exam_documents d ON d.id = t.doc_id, to_tsquery('simple', $1) q
       WHERE t.tsv @@ q AND ($5::text IS NULL OR d.subject = $5) ${withGrade ? 'AND d.grade = $6' : ''}
+      OFFSET 0
     ) found
     WHERE hits >= $4
     ORDER BY hits DESC, rank DESC, year DESC

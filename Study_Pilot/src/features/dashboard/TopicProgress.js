@@ -30,7 +30,7 @@ export default function TopicProgress() {
     <Card
       title="📊 Progress pa tēmām"
       subtitle={`${grade}. klases eksāmenu uzdevumi, vājākās tēmas pirmās`}
-      action={<Link href="/progress" className="inline-flex items-center mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Visas tēmas<span aria-hidden="true">&nbsp;→</span></Link>}
+      action={<Link href="/progress" className="inline-flex items-center py-2 mobile:min-h-11 text-sm font-semibold text-accent hover:underline">Visas tēmas<span aria-hidden="true">&nbsp;→</span></Link>}
     >
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
       {!subjects && !error && <p className="text-sm text-slate-500" role="status">Ielādē…</p>}
@@ -50,7 +50,7 @@ export default function TopicProgress() {
                     <span className="text-slate-700 min-w-0 break-words">{cap(t.name)}</span>
                     <span className="font-semibold text-slate-900 tabular-nums shrink-0">{t.pct}%</span>
                   </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-label={`${t.name}: pareizi ${t.pct}% no ${t.attempted}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={t.pct}>
+                  <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden" role="img" aria-label={`${t.name}: pareizi ${t.pct}% no ${t.attempted}`}>
                     <div className={`h-full rounded-full ${BAR(t.pct)}`} style={{ width: `${t.pct}%` }} />
                   </div>
                 </li>
