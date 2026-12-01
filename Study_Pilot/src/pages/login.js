@@ -5,6 +5,7 @@ import AuthLayout from '../components/AuthLayout';
 import Button from '../components/Button';
 import { inputCls, labelCls } from '../components/AppShell';
 import { useApp } from '../lib/AppContext';
+import { safeNext } from '../lib/redirects';
 
 export default function LoginPage() {
   const { status, login, notice, config } = useApp();
@@ -14,7 +15,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const next = typeof router.query.next === 'string' && router.query.next.startsWith('/') ? router.query.next : '/dashboard';
+  const next = safeNext(router.query.next, '/dashboard');
 
   useEffect(() => {
     if (status === 'ready') router.replace(next);
