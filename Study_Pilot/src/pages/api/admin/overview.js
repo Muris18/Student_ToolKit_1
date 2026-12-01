@@ -1,7 +1,7 @@
 import { db, query } from '../../../server/db';
 import { allow, requireAdmin } from '../../../server/http';
 import { emailEnabled } from '../../../server/email';
-import { globalLimit, RIGA_DAY } from '../../../server/ai';
+import { globalLimit, RIGA_DAY, aiCost } from '../../../server/ai';
 import { stripeEnabled } from '../../../server/stripe';
 
 // Kopsavilkums administratoram: lietotāji, Premium, AI lietojums un izmaksas, sistēmas stāvoklis
@@ -32,14 +32,16 @@ export default async function handler(req, res) {
      FROM ai_usage WHERE created_at > now() - interval '14 days' GROUP BY 1 ORDER BY 1`
   )).rows;
   const exams = (await query('SELECT count(DISTINCT d.id)::int AS docs, count(t.id)::int AS tasks FROM exam_documents d LEFT JOIN exam_tasks t ON t.doc_id = d.id')).rows[0];
-  // Izmaksu aprēķins: cenas USD par 1 miljonu tokenu (.env AI_PRICE_IN / AI_PRICE_OUT, ja norādītas)
-  const pin = parseFloat(process.env.AI_PRICE_IN);
-  const pout = parseFloat(process.env.AI_PRICE_OUT);
-  const cost = Number.isFinite(pin) && Number.isFinite(pout) ? (Number(a.tin) * pin + Number(a.tout) * pout) / 1e6 : null;
+  // Izmaksas katram modelim atsevišķi (dziļajam modelim cita cena); nepabeigtās rezervācijas (model = '') neskaita
+  const byModel = (await query(
+    `SELECT model, (weight > 1) AS deep, sum(prompt_tokens)::bigint AS tokens_in, sum(completion_tokens)::bigint AS tokens_out
+     FROM ai_usage WHERE created_at > now() - interval '30 days' AND model <> '' GROUP BY 1, 2 ORDER BY 1, 2`
+  )).rows;
+  const cost = aiCost(byModel);
   res.status(200).json({
     startedAt: db.startedAt,
     users: u,
-    ai: { today: a.today, todayRiga: aiToday, globalLimit: globalLimit(), month: a.month, tokensIn: Number(a.tin), tokensOut: Number(a.tout), costMonth: cost, daily, keySet: Boolean(process.env.DEEPSEEK_API_KEY) },
+    ai: { today: a.today, todayRiga: aiToday, globalLimit: globalLimit(), month: a.month, tokensIn: Number(a.tin), tokensOut: Number(a.tout), costMonth: cost.total, models: cost.models, daily, keySet: Boolean(process.env.DEEPSEEK_API_KEY) },
     exams,
     features: { email: emailEnabled(), payments: stripeEnabled(), webhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET) },
   });

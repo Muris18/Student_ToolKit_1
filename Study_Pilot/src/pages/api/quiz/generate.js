@@ -3,7 +3,7 @@ import { limited } from '../../../server/security';
 import { query, dataWithAttempts } from '../../../server/db';
 import crypto from 'crypto';
 import { userMistakes, examQuiz, aiQuiz, aiBlocker, sampleTasks } from '../../../server/quiz';
-import { reserveUsage, releaseUsage, limitFor } from '../../../server/ai';
+import { reserveUsage, releaseUsage, finishUsage, limitFor } from '../../../server/ai';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -46,7 +46,8 @@ export default async function handler(req, res) {
       } catch (e) {
         console.error('AI testa kļūda:', e.message);
         // DeepSeek neatbildēja -> limits netiek norakstīts. Ja atbildēja, bet tests bija nederīgs, tokeni jau iztērēti.
-        if (e.code !== 'UPSTREAM' || !/nederīgu/.test(e.message)) await releaseUsage(slot.id).catch(() => {});
+        if (e.spent?.usage) await finishUsage(slot.id, e.spent.model, e.spent.usage).catch(() => {});
+        else await releaseUsage(slot.id).catch(() => {}); // jau ierakstītus tokenus tas neizdzēš
         notice = 'AI šobrīd neizdevās izveidot testu, tāpēc tests sastādīts no īstiem VIAA uzdevumiem.';
       }
     }

@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       ...(kind === 'all' ? { summary: r.summary, cards: r.cards } : {}),
       quiz: { questions: r.questions },
       sources: r.sources,
-      usage: await usageSnapshot(user),
+      usage: await usageSnapshot(user).catch(() => null),
     });
   } catch (err) {
     // DeepSeek atbildēja, bet materiāli nederīgi -> tokeni iztērēti, rezervācija paliek; citādi atceļ

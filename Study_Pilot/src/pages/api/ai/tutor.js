@@ -50,7 +50,8 @@ export default async function handler(req, res) {
     const tasks = await findTasks(`${earlier} ${message}`.trim(), { grade });
     const { reply, usage, model } = await askDeepSeek(buildMessages({ message, history, tasks, deep }), { deep });
     await finishUsage(slot.id, model, usage, weight).catch((e) => console.error('ai_usage atjaunināšana:', e.message));
-    res.status(200).json({ reply, sig: signReply(user.id, reply), sources: tasks.map(taskLabel), usage: await usageSnapshot(user), deep });
+    // Atbilde jau ir saņemta un ieskaitīta: ja neizdodas nolasīt joslas datus, skolēns to tomēr saņem
+    res.status(200).json({ reply, sig: signReply(user.id, reply), sources: tasks.map(taskLabel), usage: await usageSnapshot(user).catch(() => null), deep });
   } catch (err) {
     // Neizdevās -> jautājums netiek norakstīts no limita. Ja DeepSeek tomēr iztērēja tokenus (tukša atbilde), tie tiek ieskaitīti ar svaru.
     if (err.spent?.usage) await finishUsage(slot.id, err.spent.model, err.spent.usage, weight).catch(() => {});

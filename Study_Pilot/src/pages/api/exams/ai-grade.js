@@ -42,9 +42,11 @@ export default async function handler(req, res) {
   try {
     const r = await gradeBatch(batch);
     await finishUsage(slot.id, r.model, r.usage).catch((e) => console.error('ai_usage atjaunināšana:', e.message));
-    res.status(200).json({ results: r.results, skipped: [...skipped, ...r.missing], later: extra, usage: await usageSnapshot(user) });
+    res.status(200).json({ results: r.results, skipped: [...skipped, ...r.missing], later: extra, usage: await usageSnapshot(user).catch(() => null) });
   } catch (err) {
-    await releaseUsage(slot.id).catch(() => {}); // neizdevās -> vieta limitā netiek norakstīta
+    // DeepSeek iztērēja tokenus, bet atbilde nederīga -> tos ieskaita; citādi vieta limitā netiek norakstīta
+    if (err.spent?.usage) await finishUsage(slot.id, err.spent.model, err.spent.usage).catch(() => {});
+    else await releaseUsage(slot.id).catch(() => {});
     if (err.code === 'UPSTREAM') return res.status(502).json({ error: 'AI šobrīd nevar novērtēt atbildes. Vari tās novērtēt pats vai pamēģināt vēlāk.', code: 'AI_DOWN' });
     console.error('ai-grade kļūda:', err);
     res.status(500).json({ error: 'Servera kļūda' });
