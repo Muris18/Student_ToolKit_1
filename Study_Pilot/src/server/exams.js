@@ -148,6 +148,17 @@ export async function topicMap(data, grade) {
     .sort((a, b) => b.attempted - a.attempted || a.subject.localeCompare(b.subject, 'lv'));
 }
 
+// Eksāmens, kurā lietotājs pēdējo reizi atbildējis ("turpini, kur apstājies"); null, ja mēģinājumu nav
+export async function lastExamPractice(userId) {
+  const { rows } = await query(
+    `SELECT d.id, d.title, a.at
+     FROM exam_attempts a JOIN exam_tasks t ON t.id = a.task_id JOIN exam_documents d ON d.id = t.doc_id
+     WHERE a.user_id = $1 ORDER BY a.at DESC LIMIT 1`,
+    [userId]
+  );
+  return rows[0] ? { docId: rows[0].id, title: rows[0].title, at: rows[0].at.toISOString() } : null;
+}
+
 // Eksāmena simulācijas vērtēšana: visa eksāmena atbildes vienā pieprasījumā.
 // answers: { [taskId]: "B" } testa jautājumiem; atvērtajiem atbildes tekstu serveris nevērtē.
 // Testa jautājumiem atgriež, vai pareizi, un pareizo variantu; atvērtajiem — atbildes paraugu pašvērtējumam.

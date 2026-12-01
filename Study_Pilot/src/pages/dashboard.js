@@ -6,6 +6,9 @@ import ExamDates, { useExamDates } from '../features/dashboard/ExamDates';
 import ProgressSummaryWidget from '../features/dashboard/ProgressSummaryWidget';
 import UpcomingDeadlinesWidget from '../features/dashboard/UpcomingDeadlinesWidget';
 import QuickActions from '../features/dashboard/QuickActions';
+import ContinueCard from '../features/dashboard/ContinueCard';
+import MonthCalendar from '../features/dashboard/MonthCalendar';
+import TopicProgress from '../features/dashboard/TopicProgress';
 import StudySpace from '../features/dashboard/StudySpace';
 
 function Dashboard() {
@@ -14,7 +17,12 @@ function Dashboard() {
   return (
     <>
       <DashboardMain examDates={exams.dates} />
+      <ContinueCard />
       <ExamDates exams={exams} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <MonthCalendar examDates={exams.dates} />
+        <TopicProgress />
+      </div>
       <StudySpace />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ProgressSummaryWidget />
