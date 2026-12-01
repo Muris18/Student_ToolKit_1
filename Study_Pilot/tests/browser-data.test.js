@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { simKey, clearUserBrowserData } from '../src/lib/browserData';
+import { simKey, clearUserBrowserData, clearStudyDrafts } from '../src/lib/browserData';
 
 // Vienkāršs pārlūka krātuves aizvietotājs (testi darbojas bez pārlūka)
 function fakeStorage(init) {
@@ -25,6 +25,15 @@ describe('pārlūkā glabātie lietotāja dati', () => {
     const session = fakeStorage({ 'sp-ai-draft': 'teksts', cits: '1' });
     clearUserBrowserData(local, session);
     expect(local.keys()).toEqual(['cits', 'sp-nav-open', 'sp-theme']);
+    expect(session.keys()).toEqual(['cits']);
+  });
+
+  // Citādi vēlāk pabeigta veca simulācija ierakstītu atbildes notīrītajā kontā
+  it('"Notīrīt datus" izdzēš nepabeigtās simulācijas un AI melnrakstu, bet ne pārējo', () => {
+    const local = fakeStorage({ [simKey('a', 32)]: '{}', 'sp-sim-32': '{}', 'sp-focus': '{}', 'sp-room-saved': '[]', 'sp-theme': 'paper' });
+    const session = fakeStorage({ 'sp-ai-draft': 'teksts', cits: '1' });
+    clearStudyDrafts(local, session);
+    expect(local.keys()).toEqual(['sp-focus', 'sp-room-saved', 'sp-theme']);
     expect(session.keys()).toEqual(['cits']);
   });
 
