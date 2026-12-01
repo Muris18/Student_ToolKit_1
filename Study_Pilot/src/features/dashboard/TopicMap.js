@@ -3,13 +3,12 @@ import Link from 'next/link';
 import Card from '../../components/Card';
 import { EmptyState } from '../../components/AppShell';
 import { useApp } from '../../lib/AppContext';
+import { MIN_ATTEMPTS, topicLevel as level } from '../../lib/studyPlan';
 
 // Tēmu karte: katrai tēmai krāsa pēc pareizo atbilžu īpatsvara un josla, cik no tēmas uzdevumiem izmēģināts.
 // Dati: /api/progress/topics (valsts eksāmenu treniņš, testa režīms ar VIAA uzdevumiem, simulācijas).
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const MIN_ATTEMPTS = 3; // mazāk mēģinājumu — vēl par maz, lai spriestu
-const level = (t) => (t.pct === null ? 'none' : t.attempted < MIN_ATTEMPTS ? 'few' : t.pct < 50 ? 'weak' : t.pct < 80 ? 'mid' : 'good');
 const STYLE = {
   none: { tile: 'border-dashed border-slate-300 bg-transparent', dot: 'bg-slate-300', label: 'Nav mēģināts' },
   few: { tile: 'border-slate-200 bg-slate-50', dot: 'bg-slate-400', label: 'Par maz datu' },

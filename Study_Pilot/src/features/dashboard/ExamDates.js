@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import { inputCls, labelCls } from '../../components/AppShell';
@@ -103,6 +104,9 @@ export default function ExamDates({ exams }) {
                     <p className="text-sm font-semibold text-slate-900">{examName(exam)}</p>
                     <p className="text-xl font-bold text-slate-800 mt-1 first-letter:uppercase">{daysLeftText(n)}</p>
                     <p className="text-xs text-slate-500">{fmtDate(exam.date)}</p>
+                    {n > 0 && !isEditing && (
+                      <Link href={{ pathname: '/plan', query: { grade: exam.grade, subject: exam.subject } }} className="inline-flex items-center mt-1 py-1 mobile:min-h-11 text-xs font-semibold text-accent hover:underline">Mans plāns šim eksāmenam</Link>
+                    )}
                     {isEditing ? (
                       <form onSubmit={(e) => saveEdit(e, exam)} className="flex flex-wrap items-center gap-2 mt-3">
                         <input type="date" required autoFocus {...limits} value={editing.date} onChange={(e) => setEditing({ key, date: e.target.value })} className={`${inputCls} flex-1 min-w-[10rem]`} aria-label={`Jauns datums: ${examName(exam)}`} />
