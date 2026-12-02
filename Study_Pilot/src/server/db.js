@@ -258,6 +258,7 @@ export async function clearUserData(userId) {
     );
     await client.query('DELETE FROM exam_attempts WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM user_exam_dates WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM exam_sim_starts WHERE user_id = $1', [userId]);
     await client.query('COMMIT');
     return rows[0]?.data_version ?? 0;
   } catch (e) {
@@ -292,6 +293,10 @@ export async function exportUser(user) {
      FROM user_exam_dates WHERE user_id = $1 ORDER BY exam_date, subject`,
     [user.id]
   );
+  const simStarts = await pool.query(
+    'SELECT doc_id AS "docId", started_at AS "startedAt", minutes, graded_at AS "gradedAt" FROM exam_sim_starts WHERE user_id = $1 ORDER BY started_at',
+    [user.id]
+  );
   return {
     exportedAt: new Date().toISOString(),
     account: {
@@ -310,6 +315,7 @@ export async function exportUser(user) {
     profile: user.profile,
     data: await dataWithAttempts(user),
     examDates: examDates.rows,
+    examSimulations: simStarts.rows,
     aiUsage: usage.rows,
     sessions: sessions.rows,
   };
