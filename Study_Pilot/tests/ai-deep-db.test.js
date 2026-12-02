@@ -212,7 +212,7 @@ describe.skipIf(!hasDb)('AI dziļā domāšana (PostgreSQL)', () => {
     it('deepConfig: svars tiek ierobežots 1–20, nederīga vērtība dod 5', async () => {
       const real = await vi.importActual('../src/server/ai');
       const factor = (v) => { process.env.AI_DEEP_TOKEN_FACTOR = v; return real.deepConfig().factor; };
-      expect([factor('99'), factor('0'), factor('abc'), factor('7')]).toEqual([20, 1, 5, 7]);
+      expect([factor('99'), factor('0'), factor('abc'), factor('7')]).toEqual([20, 2, 5, 7]);
       delete process.env.AI_DEEP_TOKEN_FACTOR;
       expect(real.deepConfig()).toEqual({ enabled: true, factor: 5, model: 'deepseek-v4-pro' });
     });

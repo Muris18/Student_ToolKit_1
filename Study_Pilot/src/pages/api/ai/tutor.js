@@ -1,6 +1,7 @@
 import { allow, requireUser } from '../../../server/http';
 import { emailEnabled } from '../../../server/email';
-import { findTasks, detectSubject, taskLabel,buildMessages, askDeepSeek, limitFor, deepConfig, reserveUsage, finishUsage, releaseUsage, usageSnapshot, signReply, verifyReply, GLOBAL_LIMIT_MESSAGE } from '../../../server/ai';
+import { findTasks, detectSubject, taskLabel,buildMessages, askDeepSeek, limitFor, deepConfig, reserveUsage, finishUsage, releaseUsage, usageSnapshot, signReply, verifyReply, GLOBAL_LIMIT_MESSAGE, AI_BUSY_MESSAGE } from '../../../server/ai';
+import { limited } from '../../../server/security';
 import { isPremium } from '../../../lib/plans';
 
 // POST { message, history?: [{ sender, text, sig? }], deep?: true }
@@ -17,6 +18,8 @@ export default async function handler(req, res) {
   if (!user.aiConsentAt) {
     return res.status(403).json({ error: 'Lai lietotu AI skolotāju, vispirms jāpiekrīt datu nosūtīšanai uz DeepSeek.', code: 'NO_AI_CONSENT' });
   }
+
+  if (limited(res, `tutor:${user.id}`, 20, 60, 'Pārāk daudz jautājumu minūtes laikā. Pagaidi mazliet.')) return;
 
   const message = String(req.body?.message || '').trim();
   if (!message) return res.status(400).json({ error: 'Ievadi jautājumu' });
@@ -36,6 +39,7 @@ export default async function handler(req, res) {
   const limit = limitFor(user.plan);
   const slot = await reserveUsage(user.id, limit, { weight });
   if (slot?.globalLimit) return res.status(503).json({ error: GLOBAL_LIMIT_MESSAGE, code: 'AI_GLOBAL_LIMIT' });
+  if (slot?.concurrent) return res.status(429).json({ error: AI_BUSY_MESSAGE, code: 'AI_BUSY' });
   if (slot?.busy) return res.status(429).json({ error: 'Iepriekšējā dziļā atbilde vēl tiek gatavota. Pagaidi, kamēr tā beigsies.', code: 'DEEP_BUSY' });
   if (!slot) {
     return res.status(429).json({
