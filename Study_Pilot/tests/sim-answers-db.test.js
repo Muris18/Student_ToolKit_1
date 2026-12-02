@@ -98,6 +98,26 @@ describe.skipIf(!hasDb)('Simulācijas sākums un atbilžu atklāšana', () => {
     expect((await call(grade, undefined, { docId, answers: {} })).statusCode).toBe(401);
   });
 
+  it('AI vērtēšana (tā saņem pareizās atbildes) ir pieejama tikai pēc iesniegšanas; nederīgs docId → 400', async () => {
+    const aiGrade = (await import('../src/pages/api/exams/ai-grade.js')).default;
+    const key = process.env.DEEPSEEK_API_KEY;
+    process.env.DEEPSEEK_API_KEY = 'tests-nav-ipasa-atslega'; // DeepSeek netiek saukts: bez atbildēm nav ko vērtēt
+    try {
+      const c = await db.findById(a.id); // a jau ir iesniedzis (iepriekšējos testos)
+      expect(c).toBeTruthy();
+      expect((await call(aiGrade, tokenA, { docId, answers: {} })).statusCode).toBe(200);
+      const c2 = await mkUser(db, 'sim-c');
+      const tokenC = await db.createSession(c2.id);
+      const r = await call(aiGrade, tokenC, { docId, answers: {} });
+      expect(r.statusCode).toBe(409);
+      expect(r.body.code).toBe('SIM_NOT_SUBMITTED');
+      expect((await call(aiGrade, tokenA, { docId: 2147483648, answers: {} })).statusCode).toBe(400);
+      expect((await call(grade, tokenA, { docId: 2147483648, answers: {} })).statusCode).toBe(400);
+    } finally {
+      if (key === undefined) delete process.env.DEEPSEEK_API_KEY; else process.env.DEEPSEEK_API_KEY = key;
+    }
+  });
+
   it('"Notīrīt datus" izdzēš simulāciju sākumus, un eksports tos satur', async () => {
     const full = await db.findById(b.id);
     const exp = await db.exportUser(full);

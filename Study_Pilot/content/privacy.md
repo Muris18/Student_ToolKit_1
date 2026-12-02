@@ -72,6 +72,7 @@ Kontakti privātuma jautājumiem: **jautajumi@studypilot.lv** — vari rakstīt 
 |---|---|---|
 | Konta izveide un pieslēgšanās | e-pasts, parole (hash), sesijas | līguma izpilde — bez tā nevar lietot kontu |
 | Plānotāja, testu, progresa un eksāmenu atpakaļskaitīšanas darbība | profils, priekšmeti, termiņi, uzdevumi, testi, aktivitāte, valsts eksāmenu datumi | līguma izpilde |
+| Eksāmena simulācija (atbildes parāda pēc iesniegšanas) | eksāmens, simulācijas sākuma, izvēlētais un iesniegšanas laiks | līguma izpilde |
 | AI skolotājs | jautājums, pēdējās čata ziņas, klase | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
 | AI veidoti testi Testa režīmā | priekšmets, klase, eksāmenu uzdevumi, kuros kļūdījies | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
 | AI vērtējums eksāmena simulācijā | tavas atbildes uz atvērtajiem uzdevumiem, uzdevumi un vērtēšanas kritēriji | līguma izpilde; datu nosūtīšanai uz DeepSeek ārpus ES — tava skaidra piekrišana (skat. 5. sadaļu) |
@@ -111,6 +112,7 @@ Ja to pieprasīs likums (piemēram, tiesībsargājošās iestādes), mēs varam 
 
 - **Konta dati, profils, mācību dati un čata vēsture** — kamēr tev ir konts. Dzēšot kontu, tie tiek izdzēsti uzreiz.
 - **AI lietojuma ieraksti** — kamēr tev ir konts; dzēšot kontu, tie tiek izdzēsti.
+- **Eksāmena simulāciju sākuma ieraksti** — kamēr tev ir konts; jauns mēģinājums tajā pašā eksāmenā ieraksta pārraksta. Tie tiek izdzēsti, notīrot datus vai dzēšot kontu.
 - **Sesijas** — derīgas 30 dienas. Izrakstoties vai dzēšot kontu, tās tiek izdzēstas uzreiz, beigušās sesijas — automātiski.
 - **Rezerves kopijas** — reizi dienā tiek izveidota datubāzes rezerves kopija, kas tiek glabāta **7 dienas** tajā pašā ES serverī un tad automātiski izdzēsta. Tāpēc dzēsti dati no rezerves kopijām pilnībā izzūd 7 dienu laikā. Rezerves kopijas izmantojam tikai datu atjaunošanai pēc kļūmes.
 - **Neaktīvi konti** — ja kontu neesi lietojis 24 mēnešus, tas automātiski tiek dzēsts kopā ar visiem tā datiem.

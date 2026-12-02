@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (!user) return;
   if (limited(res, `grade:${user.id}`, 20, 600, 'Pārāk daudz iesniegšanu. Pagaidi mazliet.')) return;
   const docId = parseInt(req.body?.docId, 10);
-  if (!Number.isInteger(docId)) return res.status(400).json({ error: 'Nav norādīts eksāmens' });
+  if (!Number.isInteger(docId) || docId < 1 || docId > 2147483647) return res.status(400).json({ error: 'Nav norādīts eksāmens' });
 
   // Tikai testa atbilžu burti (īsi), pārējais tiek ignorēts
   const raw = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {};
