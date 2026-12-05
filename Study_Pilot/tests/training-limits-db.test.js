@@ -5,11 +5,16 @@ import { isRealAttempt } from '../src/lib/attempt';
 const ATTEMPT = 'Vispirms izsaku x no vienādojuma un ievietoju';
 
 describe('kas skaitās paša mēģinājums', () => {
-  it('prasa vismaz 20 zīmes un ne vienu atkārtotu zīmi', () => {
-    expect(isRealAttempt(ATTEMPT)).toBe(true);
+  it('vairāku punktu uzdevumā prasa risinājumu: vismaz 20 zīmes un ne vienu atkārtotu zīmi', () => {
+    expect(isRealAttempt(ATTEMPT, 3)).toBe(true);
     for (const bad of ['', 'x = 3', '                         ', 'aaaaaaaaaaaaaaaaaaaaaaaa', 'ab ab ab ab ab ab ab ab ab', undefined, 12345]) {
-      expect(isRealAttempt(bad), String(bad)).toBe(false);
+      expect(isRealAttempt(bad, 3), String(bad)).toBe(false);
     }
+  });
+
+  it('1 punkta uzdevumā pietiek ar īsu atbildi, bet ne ar tukšu vai tikai zīmēm', () => {
+    for (const ok of ['5', 'vacation', 'x = 3']) expect(isRealAttempt(ok, 1), ok).toBe(true);
+    for (const bad of ['', '   ', '...', '?!', undefined]) expect(isRealAttempt(bad, 1), String(bad)).toBe(false);
   });
 });
 
@@ -31,7 +36,8 @@ describe.skipIf(!hasDb)('Treniņa atbilžu ierobežojumi (PostgreSQL)', () => {
       tasks: [
         { number: '1.1', options: ['a', 'b', 'c', 'd'], answer: 'C', text: 'Pirmais' },
         { number: '1.2', options: ['a', 'b'], answer: 'A', text: 'Otrais' },
-        { number: 'II.1', kind: 'open', answer: 'Paraugatbilde', text: 'Atvērtais' },
+        { number: 'II.1', kind: 'open', answer: 'Paraugatbilde', points: 3, text: 'Atvērtais' },
+        { number: 'II.2', kind: 'open', answer: 'vārds', points: 1, text: 'Viens vārds' },
       ],
     });
     const rows = (await db.query('SELECT number, id FROM exam_tasks WHERE doc_id = $1', [docId])).rows;
@@ -59,8 +65,14 @@ describe.skipIf(!hasDb)('Treniņa atbilžu ierobežojumi (PostgreSQL)', () => {
     expect(ok.body.answer).toBe('Paraugatbilde');
   });
 
-  it('ne vairāk par 20 paraugiem stundā', async () => {
-    for (let i = 0; i < 20; i += 1) expect((await call(answer, tokenB, { taskId: ids['II.1'], attempt: ATTEMPT })).statusCode).toBe(200);
+  it('1 punkta uzdevumam pietiek ar īsu atbildi', async () => {
+    const r = await call(answer, tokenA, { taskId: ids['II.2'], attempt: 'mans' });
+    expect(r.statusCode).toBe(200);
+    expect(r.body).toEqual({ answer: 'vārds', solution: expect.any(String) });
+  });
+
+  it('ne vairāk par 40 paraugu atvēršanām stundā', async () => {
+    for (let i = 0; i < 40; i += 1) expect((await call(answer, tokenB, { taskId: ids['II.1'], attempt: ATTEMPT })).statusCode).toBe(200);
     const r = await call(answer, tokenB, { taskId: ids['II.1'], attempt: ATTEMPT });
     expect(r.statusCode).toBe(429);
     expect(r.body).not.toHaveProperty('answer');

@@ -188,9 +188,9 @@ export async function gradeExam(docId, answers = {}) {
 
 // Atvērtā uzdevuma atbildes paraugs (testa uzdevumiem atbildi atklāj tikai pārbaude)
 export async function openTaskAnswer(taskId) {
-  const t = (await query('SELECT kind, answer, solution FROM exam_tasks WHERE id = $1', [taskId])).rows[0];
+  const t = (await query('SELECT kind, answer, solution, points FROM exam_tasks WHERE id = $1', [taskId])).rows[0];
   if (!t || t.kind === 'choice' || !(t.answer || t.solution)) return null;
-  return { answer: t.answer, solution: t.solution };
+  return { answer: t.answer, solution: t.solution, points: t.points };
 }
 
 // Eksāmena saglabāšana (tas pats formāts kā exams/*.json; atkārtota augšupielāde atjaunina)

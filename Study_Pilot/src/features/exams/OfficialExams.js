@@ -6,7 +6,7 @@ import MathText from '../../components/MathText';
 import { EmptyState } from '../../components/AppShell';
 import { useApp } from '../../lib/AppContext';
 import ExamSimulation from './ExamSimulation';
-import { isRealAttempt, MIN_ATTEMPT_CHARS } from '../../lib/attempt';
+import { isRealAttempt, needsSolution, MIN_ATTEMPT_CHARS } from '../../lib/attempt';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const docLabel = (d) => `${cap(d.subject)} · ${d.grade}. klase · ${d.year}${d.session ? ` (${d.session})` : ''}`;
@@ -214,11 +214,12 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
   };
 
   const check = async (key) => {
-    setPicked(key);
     setBusy(true);
     setError('');
     try {
       const r = await api('/api/exams/check', { method: 'POST', body: { taskId: task.id, answer: key } });
+      // Variantu iezīmē tikai pēc atbildes: noraidīts mēģinājums nedrīkst iekrāsoties pēc iepriekšējā rezultāta
+      setPicked(key);
       setResult(r);
       if (r.checkable) onResult(task.id, r.correct);
     } catch (e) {
@@ -256,7 +257,7 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
           })}
           {result?.checkable && (
             <div role="status" className={`text-sm font-medium ${result.correct ? 'text-emerald-700' : 'text-rose-700'}`}>
-              {result.correct ? 'Pareizi! 🎉' : 'Nav gluži. Pamēģini vēlreiz vai paprasi mājienu.'}
+              {result.correct ? 'Pareizi! 🎉' : 'Nav gluži. Katram uzdevumam ir divi mēģinājumi; padomā vai paprasi mājienu.'}
               {result.solution && <MathText text={result.solution} className="mt-2 text-slate-600 font-normal" />}
             </div>
           )}
@@ -264,14 +265,16 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
         </div>
       ) : (
         <div className="mt-4 space-y-2">
-          <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={3} placeholder="Uzraksti savu atbildi vai risinājumu (formulas: $x^2$)…" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm" maxLength={1200} />
+          <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={3} aria-label={`Tava atbilde, ${task.number}. uzdevums`} aria-describedby={task.has_answer && !model && !isRealAttempt(answer, task.points) ? `attempt-hint-${task.id}` : undefined} placeholder="Uzraksti savu atbildi vai risinājumu (formulas: $x^2$)…" className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm" maxLength={1200} />
           <div className="flex flex-wrap gap-2">
             <Button onClick={ask} className="text-xs py-2">{answer.trim() ? 'Pārbaudīt ar AI skolotāju' : 'Saņemt mājienu no AI'}</Button>
             {!attempt && answer.trim() && <Button variant="secondary" onClick={() => onResult(task.id, true)} className="text-xs py-2">Atzīmēt kā izdarītu</Button>}
-            {task.has_answer && !model && <Button variant="secondary" disabled={busy || !isRealAttempt(answer)} onClick={reveal} aria-describedby={`attempt-hint-${task.id}`} className="text-xs py-2">Parādīt atbildes paraugu</Button>}
+            {task.has_answer && !model && <Button variant="secondary" disabled={busy || !isRealAttempt(answer, task.points)} onClick={reveal} aria-describedby={`attempt-hint-${task.id}`} className="text-xs py-2">Parādīt atbildes paraugu</Button>}
           </div>
-          {task.has_answer && !model && !isRealAttempt(answer) && (
-            <p id={`attempt-hint-${task.id}`} className="text-xs text-slate-500">Paraugs atveras, kad pats esi uzrakstījis risinājumu (vismaz {MIN_ATTEMPT_CHARS} zīmes).</p>
+          {task.has_answer && !model && !isRealAttempt(answer, task.points) && (
+            <p id={`attempt-hint-${task.id}`} className="text-xs text-slate-500">
+              {needsSolution(task.points) ? `Paraugs atveras, kad pats esi uzrakstījis risinājumu (vismaz ${MIN_ATTEMPT_CHARS} zīmes).` : 'Paraugs atveras, kad pats esi uzrakstījis atbildi.'}
+            </p>
           )}
           {model && (
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-sm">
@@ -282,7 +285,7 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
           )}
         </div>
       )}
-      {error && <p className="text-xs text-rose-600 mt-2">{error}</p>}
+      {error && <p className="text-xs text-rose-700 mt-2" role="alert">{error}</p>}
     </article>
   );
 }
