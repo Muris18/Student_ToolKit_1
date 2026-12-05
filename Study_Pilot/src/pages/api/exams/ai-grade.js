@@ -4,6 +4,7 @@ import { emailEnabled } from '../../../server/email';
 import { limitFor, reserveUsage, finishUsage, releaseUsage, usageSnapshot, GLOBAL_LIMIT_MESSAGE, AI_BUSY_MESSAGE } from '../../../server/ai';
 import { loadGradable, gradeBatch } from '../../../server/aiGrade';
 import { GRADE_BATCH } from '../../../lib/aiGrade';
+import { hasSubmitted } from '../../../server/examSim';
 
 export const config = { api: { bodyParser: { sizeLimit: '256kb' } } };
 
@@ -21,7 +22,9 @@ export default async function handler(req, res) {
   if (!user.aiConsentAt) return res.status(403).json({ error: 'Lai AI novērtētu tavas atbildes, jāpiekrīt datu nosūtīšanai uz DeepSeek.', code: 'NO_AI_CONSENT' });
 
   const docId = parseInt(req.body?.docId, 10);
-  if (!Number.isInteger(docId)) return res.status(400).json({ error: 'Nav norādīts eksāmens' });
+  if (!Number.isInteger(docId) || docId < 1 || docId > 2147483647) return res.status(400).json({ error: 'Nav norādīts eksāmens' });
+  // AI saņem vērtēšanas kritērijus (pareizo atbildi), tāpēc vērtē tikai iesniegtu simulāciju
+  if (!(await hasSubmitted(user.id, docId))) return res.status(409).json({ error: 'AI vērtēšana ir pieejama pēc simulācijas iesniegšanas.', code: 'SIM_NOT_SUBMITTED' });
   const raw = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {};
   const answers = {};
   for (const [k, v] of Object.entries(raw).slice(0, 200)) {

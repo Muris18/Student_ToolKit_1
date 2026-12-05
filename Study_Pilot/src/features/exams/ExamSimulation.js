@@ -127,7 +127,10 @@ export default function ExamSimulation({ id, onExit }) {
   useEffect(() => {
     api(`/api/exams/${id}`).then(setDoc).catch((e) => setError(e.message));
     saveRun(`sp-sim-${id}`, null); // vecā atslēga bez konta: nevar zināt, kam tā pieder, tāpēc izdzēšam
-    setRun(loadRun(storeKey)); // nepabeigta simulācija pēc lapas pārlādes
+    const prev = loadRun(storeKey); // nepabeigta simulācija pēc lapas pārlādes
+    setRun(prev);
+    // Pirms šīs versijas sākta simulācija serverī vēl nav ierakstīta; bez tās iesniegšana netiktu pieņemta
+    if (prev && !prev.graded) api('/api/exams/sim-start', { method: 'POST', body: { docId: id, minutes: Number.isInteger(prev.minutes) ? prev.minutes : 0, fresh: false } }).catch(() => {});
   }, [id, api, storeKey]);
 
   // Pieņem jaunu stāvokli vai funkciju (prev => next), lai ātras secīgas izmaiņas nepazustu
@@ -189,6 +192,19 @@ export default function ExamSimulation({ id, onExit }) {
     setBusy(false);
   }, [run, doc, api, id, persist, finalize]);
 
+  // Simulāciju vispirms ieraksta serverī: bez tā iesniegšanu nepieņem
+  const begin = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/api/exams/sim-start', { method: 'POST', body: { docId: id, minutes: Number.isInteger(minutes) ? minutes : 0, fresh: true } });
+      persist({ startedAt: Date.now(), minutes, answers: {}, open: {} });
+    } catch (e) {
+      setError(e.message);
+    }
+    setBusy(false);
+  };
+
   if (error && !doc) return <Card><p className="text-sm text-rose-600">{error}</p><Button variant="secondary" onClick={onExit} className="mt-4">← Atpakaļ</Button></Card>;
   if (!doc) return <Card><p className="text-sm text-slate-400">Ielādē eksāmenu…</p></Card>;
 
@@ -226,9 +242,10 @@ export default function ExamSimulation({ id, onExit }) {
         </div>
         <p className="text-xs text-slate-400 mt-2">Oriģinālā eksāmena laiku skaties VIAA dokumentā. Klausīšanās un mutvārdu daļa šeit nav iekļauta.</p>
         <div className="flex flex-wrap items-center gap-3 mt-6">
-          <Button onClick={() => persist({ startedAt: Date.now(), minutes, answers: {}, open: {} })} className="px-6 py-2.5">Sākt simulāciju</Button>
+          <Button onClick={begin} disabled={busy} className="px-6 py-2.5">{busy ? 'Sāk…' : 'Sākt simulāciju'}</Button>
           {doc.source_url && <a href={doc.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">Oriģināls VIAA vietnē ↗</a>}
         </div>
+        {error && <p className="text-sm text-rose-700 mt-3" role="alert">{error}</p>}
         {past.length > 0 && (
           <div className="mt-6 pt-5 border-t border-slate-100">
             <p className="sp-mono text-[11px] font-bold text-slate-400 mb-2">Iepriekšējie mēģinājumi</p>
