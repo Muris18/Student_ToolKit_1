@@ -6,6 +6,7 @@ import MathText from '../../components/MathText';
 import { EmptyState } from '../../components/AppShell';
 import { useApp } from '../../lib/AppContext';
 import ExamSimulation from './ExamSimulation';
+import { isRealAttempt, MIN_ATTEMPT_CHARS } from '../../lib/attempt';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const docLabel = (d) => `${cap(d.subject)} · ${d.grade}. klase · ${d.year}${d.session ? ` (${d.session})` : ''}`;
@@ -205,7 +206,7 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
     setBusy(true);
     setError('');
     try {
-      setModel(await api('/api/exams/answer', { method: 'POST', body: { taskId: task.id } }));
+      setModel(await api('/api/exams/answer', { method: 'POST', body: { taskId: task.id, attempt: answer } }));
     } catch (e) {
       setError(e.message);
     }
@@ -267,8 +268,11 @@ function ExamTask({ task, doc, attempt, onResult, onAskAi, showContext, showFigu
           <div className="flex flex-wrap gap-2">
             <Button onClick={ask} className="text-xs py-2">{answer.trim() ? 'Pārbaudīt ar AI skolotāju' : 'Saņemt mājienu no AI'}</Button>
             {!attempt && answer.trim() && <Button variant="secondary" onClick={() => onResult(task.id, true)} className="text-xs py-2">Atzīmēt kā izdarītu</Button>}
-            {task.has_answer && !model && <Button variant="secondary" disabled={busy} onClick={reveal} className="text-xs py-2">Parādīt atbildes paraugu</Button>}
+            {task.has_answer && !model && <Button variant="secondary" disabled={busy || !isRealAttempt(answer)} onClick={reveal} aria-describedby={`attempt-hint-${task.id}`} className="text-xs py-2">Parādīt atbildes paraugu</Button>}
           </div>
+          {task.has_answer && !model && !isRealAttempt(answer) && (
+            <p id={`attempt-hint-${task.id}`} className="text-xs text-slate-500">Paraugs atveras, kad pats esi uzrakstījis risinājumu (vismaz {MIN_ATTEMPT_CHARS} zīmes).</p>
+          )}
           {model && (
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-sm">
               <p className="text-xs font-semibold text-emerald-800 mb-1">Atbildes paraugs</p>
