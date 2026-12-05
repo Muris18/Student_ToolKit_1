@@ -65,6 +65,20 @@ describe.skipIf(!hasDb)('AI tokenu limits (PostgreSQL)', () => {
     expect(r.filter(Boolean)).toHaveLength(1);
   });
 
+  it('vienam lietotājam vienlaikus ne vairāk par MAX_OPEN nepabeigtiem izsaukumiem; pabeigts vai atcelts atbrīvo vietu', async () => {
+    const u = await mkUser(db, 'vienlaikus');
+    const limit = 10000000; // limits šeit nav šķērslis
+    const slots = await Promise.all(Array.from({ length: 6 }, () => ai.reserveUsage(u.id, limit)));
+    const ok = slots.filter((s) => s?.id);
+    expect(ok).toHaveLength(ai.MAX_OPEN);
+    expect(slots.filter((s) => s?.concurrent)).toHaveLength(6 - ai.MAX_OPEN);
+    await ai.finishUsage(ok[0].id, 'deepseek-chat', { prompt_tokens: 100, completion_tokens: 50 });
+    expect((await ai.reserveUsage(u.id, limit)).id).toBeTruthy(); // pabeigtais vairs neskaitās nepabeigtajos
+    expect((await ai.reserveUsage(u.id, limit)).concurrent).toBe(true);
+    await ai.releaseUsage(ok[1].id);
+    expect((await ai.reserveUsage(u.id, limit)).id).toBeTruthy();
+  });
+
   it('Premium plānam ir lielāks limits', async () => {
     const u = await mkUser(db, 'prem', { plan: 'premium' });
     await add(u.id, 50000);

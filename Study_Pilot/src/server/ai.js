@@ -18,12 +18,16 @@ export function deepConfig() {
   const f = parseInt(process.env.AI_DEEP_TOKEN_FACTOR, 10);
   return {
     enabled: process.env.AI_DEEP_ENABLED !== '0',
-    factor: Number.isInteger(f) ? Math.min(20, Math.max(1, f)) : 5,
+    // Vismaz 2: citādi dziļā izsaukuma svars būtu 1 kā parastam, un "viens dziļais vienlaikus" nedarbotos
+    factor: Number.isInteger(f) ? Math.min(20, Math.max(2, f)) : 5,
     model: process.env.DEEPSEEK_DEEP_MODEL || 'deepseek-v4-pro',
   };
 }
 // Cik tokenu skaita vēl nepabeigts AI izsaukums (reālais skaits tiek ierakstīts pēc atbildes). Novērš, ka paralēli izsaukumi pārsniedz limitu.
 const PENDING_EST = 3000;
+// Cik nepabeigtu AI izsaukumu vienlaikus drīkst būt vienam lietotājam
+export const MAX_OPEN = 2;
+export const AI_BUSY_MESSAGE = 'Vēl tiek gatavota iepriekšējā AI atbilde. Pagaidi, kamēr tā beigsies.';
 
 // Globāls AI dienas limits visai sistēmai. AI_DAILY_LIMIT_GLOBAL: nav iestatīts = 1500; 0 vai tukšs = bez limita.
 export function globalLimit() {
@@ -65,7 +69,8 @@ export const logUsage = (userId, model, usage = {}) =>
 // tāpēc 20 paralēli pieprasījumi nevar visi redzēt "0 no 10".
 // weight: dziļajam režīmam > 1. Nepabeigtā rezervācija limitā rēķinās kā weight × ~3000 tokenu, globālajā limitā kā `weight` pieprasījumi,
 // un lietotājam vienlaikus drīkst būt tikai VIENS nepabeigts dziļais izsaukums (citādi paralēli dziļie izsaukumi pārsniegtu limitu).
-// Atgriež { id, used }, null (limits sasniegts), { globalLimit: true } vai { busy: true } (jau notiek cits dziļais izsaukums).
+// Atgriež { id, used }, null (limits sasniegts), { globalLimit: true }, { busy: true } (jau notiek cits dziļais izsaukums)
+// vai { concurrent: true } (jau ir MAX_OPEN nepabeigti izsaukumi).
 export async function reserveUsage(userId, limit, { weight = 1 } = {}) {
   const client = await getPool().connect();
   try {
@@ -88,6 +93,13 @@ export async function reserveUsage(userId, limit, { weight = 1 } = {}) {
         await client.query('ROLLBACK');
         return { busy: true };
       }
+    }
+    // Nepabeigtu izsaukumu skaits ir ierobežots: citādi 60 vienlaicīgi pieprasījumi katrs rēķinātos kā ~3000 tokenu,
+    // bet patiesībā maksātu vairākas reizes vairāk, un dienas limitu varētu daudzkārt pārsniegt
+    const open = await client.query("SELECT count(*)::int AS n FROM ai_usage WHERE user_id = $1 AND model = '' AND created_at > now() - interval '5 minutes'", [userId]);
+    if (open.rows[0].n >= MAX_OPEN) {
+      await client.query('ROLLBACK');
+      return { concurrent: true };
     }
     // Limits tokenos: izmantotie šodien + nepabeigto izsaukumu aprēķins. Reālais tokenu skaits tiek ierakstīts finishUsage.
     const { rows } = await client.query(TOKENS_TODAY_SQL, [userId]);
