@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import AuthLayout from '../components/AuthLayout';
 import Button from '../components/Button';
 import { inputCls, labelCls } from '../components/AppShell';
 import { useApp } from '../lib/AppContext';
+import { afterRegisterPath } from '../lib/redirects';
 
 export default function RegisterPage() {
   const { status, register, notice } = useApp();
@@ -16,11 +17,11 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const next = typeof router.query.next === 'string' && router.query.next.startsWith('/') ? router.query.next : '/dashboard';
+  const created = useRef(false); // konts izveidots tikko šajā lapā
 
   useEffect(() => {
-    if (status === 'ready') router.replace(next);
-  }, [status, next, router]);
+    if (status === 'ready') router.replace(afterRegisterPath(router.query.next, created.current));
+  }, [status, router]);
 
   const setLevel = (level) => setForm((f) => ({ ...f, level, grade: level === 'klase' ? 12 : 1 }));
   const gradeOptions = form.level === 'klase' ? Array.from({ length: 12 }, (_, i) => i + 1) : [1, 2, 3, 4, 5, 6];
@@ -31,8 +32,10 @@ export default function RegisterPage() {
     setBusy(true);
     try {
       const { email, password, ...profile } = form;
+      created.current = true; // jāuzliek pirms pieprasījuma: statuss mainās, pirms register() atgriežas
       await register({ email, password, profile, ageConfirmed, acceptTerms, theme: document.documentElement.dataset.theme });
     } catch (err) {
+      created.current = false;
       setError(err.message);
       setBusy(false);
     }

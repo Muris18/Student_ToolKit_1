@@ -61,7 +61,9 @@ function ProfileForm() {
 export default function ProfilePage() {
   return (
     <AppShell className="max-w-5xl">
-      <PageHeader title="👤 Profils un priekšmeti" subtitle="Tava klase vai kurss un priekšmeti, kurus gatavo eksāmeniem." />
+      <PageHeader title="👤 Profils un priekšmeti" subtitle="Tava klase vai kurss un priekšmeti, kurus gatavo eksāmeniem.">
+        <Link href="/start" className="inline-flex items-center mobile:min-h-11 text-sm font-semibold text-accent hover:underline py-2">Iestatīšanas ceļvedis</Link>
+      </PageHeader>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <Card title="Par mani" subtitle="Redzams navigācijā un vadības panelī"><ProfileForm /></Card>
         <Card title="📚 Mani priekšmeti" subtitle="No tiem veidojas plānotājs, uzdevumi, testi un progress"><SubjectManager /></Card>

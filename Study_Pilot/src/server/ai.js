@@ -113,8 +113,27 @@ export const finishUsage = (id, model, usage = {}, weight = 1) =>
     id, model || '', usage.prompt_tokens || 0, usage.completion_tokens || 0, Math.max(1, Math.floor(weight) || 1),
   ]);
 
-// Ja AI neatbildēja: rezervācija tiek atcelta, jautājums netiek norakstīts no limita
-export const releaseUsage = (id) => query('DELETE FROM ai_usage WHERE id = $1', [id]);
+// Ja AI neatbildēja: rezervācija tiek atcelta, jautājums netiek norakstīts no limita.
+// Dzēš tikai nepabeigtu rezervāciju: ja tokeni jau ierakstīti (finishUsage), vēlāka kļūda tos neizdzēš.
+export const releaseUsage = (id) => query("DELETE FROM ai_usage WHERE id = $1 AND model = ''", [id]);
+
+// Aptuvenās izmaksas pa modeļiem. Cenas USD par 1 miljonu tokenu no .env: AI_PRICE_IN / AI_PRICE_OUT,
+// dziļajam modelim AI_PRICE_DEEP_IN / AI_PRICE_DEEP_OUT. rows: [{ model, deep, tokens_in, tokens_out }]
+export function aiCost(rows, env = process.env) {
+  const price = (name) => { const n = parseFloat(env[name]); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const models = rows.map((r) => {
+    const deep = Boolean(r.deep) || r.model === deepConfig().model;
+    const pin = price(deep ? 'AI_PRICE_DEEP_IN' : 'AI_PRICE_IN');
+    const pout = price(deep ? 'AI_PRICE_DEEP_OUT' : 'AI_PRICE_OUT');
+    const tokensIn = Number(r.tokens_in);
+    const tokensOut = Number(r.tokens_out);
+    const cost = pin === null || pout === null ? null : (tokensIn * pin + tokensOut * pout) / 1e6;
+    return { model: r.model, deep, tokensIn, tokensOut, cost };
+  });
+  // Kopsummu rāda tikai tad, ja cena ir visiem modeļiem, citādi tā būtu par mazu
+  const total = models.length && models.every((m) => m.cost !== null) ? models.reduce((s, m) => s + m.cost, 0) : null;
+  return { models, total };
+}
 
 // AI atbilžu paraksts. Čata vēsturi sūta klients; bez paraksta tajā varētu ielikt viltotu "AI atbildi"
 // un ar to mēģināt izvilināt slēpto pareizo atbildi. Vēsturē tiek pieņemtas tikai šī servera atbildes.
@@ -133,30 +152,67 @@ export function verifyReply(userId, text, sig) {
 
 // Latviešu locījumiem: vārdu saīsina līdz sakņu tuvinājumam un meklē pēc priekšvārda (kvadr:*)
 const norm = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-const STOP = new Set(['kas', 'kā', 'kur', 'kad', 'ir', 'un', 'vai', 'par', 'ar', 'uz', 'no', 'bet', 'man', 'kāpēc', 'lūdzu', 'palīdzi', 'nesaprotu', 'izskaidro', 'uzdevums', 'uzdevumu'].map(norm));
+// Vispārīgi vārdi, kas ir gandrīz katrā uzdevumā un jautājumā, tāpēc par tēmu neko nepasaka
+const STOP = new Set(['kas', 'kā', 'kur', 'kad', 'ir', 'un', 'vai', 'par', 'ar', 'uz', 'no', 'bet', 'man', 'kāpēc', 'lūdzu', 'palīdzi', 'nesaprotu', 'izskaidro', 'uzdevums', 'uzdevumu',
+  'atrisini', 'atrisināt', 'pamato', 'aprēķini', 'aprēķināt', 'atbilde', 'atbildi', 'pareiza', 'pareizi', 'mana', 'manu', 'dod', 'mājienu', 'pirmo', 'kurš', 'kura', 'kuru', 'teksts', 'tekstu', 'jautājums',
+  'eksāmens', 'eksāmena', 'klase', 'gads', 'vari', 'varu', 'vajag', 'tas', 'šis'].map(norm));
+
+// Priekšmets pēc jautājuma, lai avotos nebūtu cita priekšmeta uzdevumu. null, ja nevar droši pateikt.
+// Vispirms nosaukts priekšmets ("matemātika", "angļu valodā"), tad raksturīgi vārdi un matemātikas pieraksts.
+const NAMED = { matemātika: /matematik|algebr|geometrij/, 'latviešu valoda': /latviesu/, 'angļu valoda': /\banglu\b|\benglish\b/ };
+const SIGNALS = {
+  matemātika: /vienadoj|nevienadib|funkcij|atvasinaj|integral|trijstur|cetrstur|rinka linij|\blenk|laukum|perimetr|tilpum|procent|varbutib|logaritm|kvadratsakn|dalskait|decimaldal|progresij|vektor|koordinat|hipotenuz|katet|\b(sin|cos|tg)\b/,
+  'latviešu valoda': /komat|teikum|pareizrakstib|locijum|darbibas vard|lietvard|ipasibas vard|apstakla vard|divdab|pieturzim|vardskir|interpunkcij|dzejol|literatur|valodniec|sinonim|antonim/,
+  'angļu valoda': /\bgrammar\b|\btenses?\b|\b(present|past) (simple|perfect|continuous)\b|\bessay\b|\bvocabulary\b|\bphrasal\b/,
+};
+// "$...$" skaitās tikai kā formula (ar =, ^, \ vai viens burts), nevis kā divas cenas dolāros
+const MATH_NOTATION = /\$[^$]*[=^\\][^$]*\$|\$[a-z]\$|²|³|√|π|\d\s*[+*^=]\s*\d|\b[xy]\s*[=^]/i;
+export function detectSubject(text) {
+  const t = norm(text);
+  const only = (list) => (list.length === 1 ? list[0] : null);
+  const named = Object.keys(NAMED).filter((s) => NAMED[s].test(t));
+  if (named.length) return only(named);
+  const hit = Object.keys(SIGNALS).filter((s) => SIGNALS[s].test(t) || (s === 'matemātika' && MATH_NOTATION.test(String(text))));
+  return only(hit);
+}
+
 export function buildTsQuery(text) {
   const words = (norm(text).match(/[\p{L}\p{N}]+/gu) || [])
     .filter((w) => w.length >= 3 && !STOP.has(w));
-  const terms = [...new Set(words.map((w) => (w.length > 6 ? w.slice(0, w.length - 2) : w.length > 4 ? w.slice(0, 4) : w)))].slice(0, 12);
+  const stems = [...new Set(words.map((w) => (w.length > 6 ? w.slice(0, w.length - 2) : w.length > 4 ? w.slice(0, 4) : w)))];
+  // Viena vārda divas formas ("roma", "roman") nedrīkst skaitīties kā divi sakritumi: paliek īsākā, kas aptver abas
+  const terms = stems.filter((t) => !stems.some((o) => o !== t && t.startsWith(o))).slice(0, 12);
   return terms.map((t) => `${t}:*`).join(' | ');
 }
 
-export async function findTasks(text, { grade } = {}, limit = 4) {
+export async function findTasks(text, { grade, subject: given } = {}, limit = 4) {
   const tsq = buildTsQuery(text);
   if (!tsq) return [];
+  const terms = tsq.split(' | ');
+  const subject = given !== undefined ? given : detectSubject(text);
+  // Ja priekšmets nav zināms, ar vienu kopīgu vārdu nepietiek: vajag vismaz divus (ja jautājumā to ir tik daudz)
+  const minHits = subject ? 1 : Math.min(2, terms.length);
+  // MATERIALIZED un OFFSET 0: vaicājumus sagatavo vienreiz, un "hits" katrai rindai rēķina tikai vienu reizi
   const sql = (withGrade) => `
-    SELECT t.number, t.section, t.kind, t.options, t.context, t.figure, t.text, t.answer, t.solution, d.subject, d.grade, d.year, d.session,
-           ts_rank(t.tsv, q) AS rank
-    FROM exam_tasks t
-    JOIN exam_documents d ON d.id = t.doc_id, to_tsquery('simple', $1) q
-    WHERE t.tsv @@ q ${withGrade ? 'AND d.grade = $3' : ''}
-    ORDER BY rank DESC, d.year DESC
+    WITH wq AS MATERIALIZED (SELECT to_tsquery('simple', w) AS one FROM unnest($3::text[]) w)
+    SELECT * FROM (
+      SELECT t.number, t.section, t.kind, t.options, t.context, t.figure, t.text, t.answer, t.solution, d.subject, d.grade, d.year, d.session,
+             ts_rank(t.tsv, q) AS rank,
+             (SELECT count(*)::int FROM wq WHERE t.tsv @@ wq.one) AS hits
+      FROM exam_tasks t
+      JOIN exam_documents d ON d.id = t.doc_id, to_tsquery('simple', $1) q
+      WHERE t.tsv @@ q AND ($5::text IS NULL OR d.subject = $5) ${withGrade ? 'AND d.grade = $6' : ''}
+      OFFSET 0
+    ) found
+    WHERE hits >= $4
+    ORDER BY hits DESC, rank DESC, year DESC
     LIMIT $2`;
+  const params = [tsq, limit, terms, minHits, subject];
   if (grade) {
-    const r = await query(sql(true), [tsq, limit, grade]);
+    const r = await query(sql(true), [...params, grade]);
     if (r.rows.length) return r.rows;
   }
-  return (await query(sql(false), [tsq, limit])).rows;
+  return (await query(sql(false), params)).rows;
 }
 
 export const taskLabel = (t) =>

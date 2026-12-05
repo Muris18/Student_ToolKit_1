@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
@@ -89,6 +90,10 @@ export default function DashboardMain({ examDates }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {/* Šeit, kamēr redzami sākuma soļi un trūkst priekšmetu vai datuma; vienmēr pieejams arī no profila */}
+            {(isNew || examDates?.length === 0) && (
+              <Link href="/start" className="inline-flex items-center mt-3 py-2 mobile:min-h-11 text-xs font-semibold text-accent hover:underline">Atvērt iestatīšanas ceļvedi<span aria-hidden="true">&nbsp;→</span></Link>
             )}
           </Card>
         ) : (

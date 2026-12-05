@@ -41,6 +41,8 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       AI_PRICE_IN: ${AI_PRICE_IN:-}
       AI_PRICE_OUT: ${AI_PRICE_OUT:-}
+      AI_PRICE_DEEP_IN: ${AI_PRICE_DEEP_IN:-}
+      AI_PRICE_DEEP_OUT: ${AI_PRICE_DEEP_OUT:-}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-brevo}
       EMAIL_API_KEY: ${EMAIL_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-Study Pilot <jautajumi@studypilot.lv>}

@@ -48,6 +48,14 @@ describe.skipIf(!hasDb)('Cilnes lietotājs un sesijas lietotājs (PostgreSQL)', 
     expect((await run(me, { method: 'GET', cookie: tokenB })).statusCode).toBe(200);
   });
 
+  // Pirmās reizes ceļvedis sūta tikai klasi; pārējie profila lauki nedrīkst pazust
+  it('daļēja profila saglabāšana (tikai klase) patur pārējos laukus', async () => {
+    const r = await run(me, { method: 'PATCH', body: { profile: { level: 'klase', grade: 9 } }, cookie: tokenB });
+    expect(r.statusCode).toBe(200);
+    const after = await db.findById(b.id);
+    expect(after.profile).toMatchObject({ firstName: 'Tests', lastName: 'cilne-b', level: 'klase', grade: 9 });
+  });
+
   it('ar pareizu lietotāju un bez galvenes pieprasījums darbojas', async () => {
     expect((await run(me, { method: 'GET', cookie: tokenB, headers: { 'x-sp-user': b.id } })).statusCode).toBe(200);
     expect((await run(me, { method: 'GET', cookie: tokenB })).statusCode).toBe(200);

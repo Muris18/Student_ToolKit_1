@@ -65,8 +65,18 @@ function Overview() {
           )}
           <p className="text-xs text-slate-500 mt-4">
             Tokeni 30 dienās: {num(o.ai.tokensIn)} ievade + {num(o.ai.tokensOut)} izvade.{' '}
-            {o.ai.costMonth != null ? <>Aptuvenās izmaksas: <strong>${o.ai.costMonth.toFixed(2)}</strong>.</> : 'Izmaksu aprēķinam .env ieraksti AI_PRICE_IN un AI_PRICE_OUT (USD par 1 milj. tokenu).'}
+            {o.ai.costMonth != null ? <>Aptuvenās izmaksas: <strong>${o.ai.costMonth.toFixed(2)}</strong>.</> : o.ai.models.some((m) => m.cost === null) && 'Kopsummai .env ieraksti cenas: AI_PRICE_IN, AI_PRICE_OUT, dziļajam modelim AI_PRICE_DEEP_IN, AI_PRICE_DEEP_OUT (USD par 1 milj. tokenu).'}
           </p>
+          {o.ai.models.length > 0 && (
+            <ul className="mt-2 space-y-1 text-xs text-slate-600">
+              {o.ai.models.map((m, i) => (
+                <li key={`${m.model}-${i}`}className="flex flex-wrap justify-between gap-x-3">
+                  <span className="break-all">{m.model}{m.deep ? ' (dziļā domāšana)' : ''}: {num(m.tokensIn)} + {num(m.tokensOut)}</span>
+                  <strong>{m.cost === null ? 'cena nav norādīta' : `$${m.cost.toFixed(2)}`}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card title="Sistēmas stāvoklis" subtitle={`Serveris palaists ${when(o.startedAt)}`}>
           <ul className="space-y-2.5 text-sm">

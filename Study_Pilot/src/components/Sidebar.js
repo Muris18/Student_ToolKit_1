@@ -8,6 +8,7 @@ import AiUsageBar from './AiUsageBar';
 
 export const menuItems = [
   { name: 'Vadības panelis', href: '/dashboard', icon: 'dashboard' },
+  { name: 'Mans plāns', href: '/plan', icon: 'chart' },
   { name: 'Fokusa režīms', href: '/focus', icon: 'bolt' },
   { name: 'Plānotājs un termiņi', href: '/planner', icon: 'calendar' },
   { name: 'Pārbaudes darbi', href: '/parbaudes', icon: 'doc' },

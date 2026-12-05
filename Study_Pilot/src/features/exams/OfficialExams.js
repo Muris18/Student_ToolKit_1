@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import MathText from '../../components/MathText';
@@ -29,6 +30,24 @@ export default function OfficialExams({ onAskAi }) {
   const [subject, setSubject] = useState('');
   const [level, setLevel] = useState('all');
 
+  // Saite no sākumlapas vai plāna: ?doc=<id> atver treniņu, ?sim=<id> — simulāciju
+  const router = useRouter();
+  const linkId = (v) => (typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null);
+  const linkDoc = linkId(router.query.doc);
+  const linkSim = linkId(router.query.sim);
+  const openedByLink = useRef(false);
+  useEffect(() => {
+    if (linkSim) { setDocId(null); setSimId(linkSim); }
+    else if (linkDoc) { setSimId(null); setDocId(linkDoc); }
+    else if (openedByLink.current) { setDocId(null); setSimId(null); } // pārlūka "Atpakaļ" noņēma parametru
+    openedByLink.current = Boolean(linkDoc || linkSim);
+  }, [linkDoc, linkSim]);
+  const close = () => {
+    setDocId(null);
+    setSimId(null);
+    if (linkDoc || linkSim) router.replace('/exams', undefined, { shallow: true });
+  };
+
   useEffect(() => {
     setDocs(null);
     setError('');
@@ -42,8 +61,8 @@ export default function OfficialExams({ onAskAi }) {
   const shown = ofSubject.filter((d) => level === 'all' || d.session === level || !levels.includes(level));
   const years = [...new Set(shown.map((d) => d.year))].sort((x, y) => y - x);
 
-  if (simId) return <ExamSimulation id={simId} onExit={() => setSimId(null)} />;
-  if (docId) return <ExamDoc id={docId} onBack={() => setDocId(null)} onAskAi={onAskAi} />;
+  if (simId) return <ExamSimulation key={simId} id={simId} onExit={close} />;
+  if (docId) return <ExamDoc key={docId} id={docId} onBack={close} onAskAi={onAskAi} />;
 
   return (
     <Card
