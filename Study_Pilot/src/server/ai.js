@@ -275,7 +275,7 @@ export function buildMessages({ message, history = [], tasks = [], deep = false 
 export async function askDeepSeek(messages, { maxTokens = 900, temperature = 0.2, json: jsonMode = false, deep = false } = {}) {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) { const e = new Error('AI vēl nav konfigurēts'); e.code = 'NO_KEY'; throw e; }
-  const model = deep ? deepConfig().model : (process.env.DEEPSEEK_MODEL || 'deepseek-chat');
+  const model = deep ? deepConfig().model : (process.env.DEEPSEEK_MODEL || 'deepseek-flash');
   const base = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), deep ? 150000 : jsonMode ? 90000 : 40000);

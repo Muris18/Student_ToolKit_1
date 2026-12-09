@@ -184,7 +184,7 @@ describe.skipIf(!hasDb)('AI dziļā domāšana (PostgreSQL)', () => {
       vi.stubGlobal('fetch', f);
       await real.askDeepSeek(msgs, {});
       const body = JSON.parse(f.mock.calls[0][1].body);
-      expect(body.model).toBe('deepseek-chat');
+      expect(body.model).toBe('deepseek-flash');
       expect(body).toHaveProperty('temperature');
       expect(body.max_tokens).toBe(900);
     });

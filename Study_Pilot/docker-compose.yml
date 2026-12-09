@@ -30,6 +30,7 @@ services:
       # Dziļās domāšanas režīms (tikai Premium): AI_DEEP_ENABLED=0 izslēdz; factor = cik parastajiem jautājumiem tas līdzinās limitā
       AI_DEEP_ENABLED: ${AI_DEEP_ENABLED:-1}
       AI_DEEP_TOKEN_FACTOR: ${AI_DEEP_TOKEN_FACTOR:-5}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       DEEPSEEK_DEEP_MODEL: ${DEEPSEEK_DEEP_MODEL:-deepseek-v4-pro}
       # bez ":" pēc nosaukuma: ja .env ir AI_DAILY_LIMIT_GLOBAL= (tukšs), limita nav; ja nav iestatīts vispār, ir 1500
       AI_DAILY_LIMIT_GLOBAL: ${AI_DAILY_LIMIT_GLOBAL-1500}
