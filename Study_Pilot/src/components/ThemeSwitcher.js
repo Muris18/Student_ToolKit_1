@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-// Divas tēmas: Nakts (noklusētā) un Gaišs. Uzrakstu vietā ikonas; nosaukums ir aria-label un title (rāda, uzvedot ar peli).
+// Divas tēmas: Gaišā (noklusētā) un Nakts. Uzrakstu vietā ikonas; nosaukums ir aria-label un title (rāda, uzvedot ar peli).
 const Moon = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
@@ -19,10 +19,10 @@ export const THEMES = [
 ];
 
 export default function ThemeSwitcher() {
-  const [theme, setTheme] = useState('night');
+  const [theme, setTheme] = useState('paper');
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === 'paper' ? 'paper' : 'night');
+    setTheme(document.documentElement.dataset.theme === 'night' ? 'night' : 'paper');
   }, []);
 
   const apply = (id) => {
@@ -31,6 +31,8 @@ export default function ThemeSwitcher() {
     r.classList.add('theme-anim');
     setTimeout(() => r.classList.remove('theme-anim'), 400);
     r.dataset.theme = id;
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', id === 'night' ? '#12151a' : '#f3f6f8');
     try { localStorage.setItem('sp-theme', id); } catch (e) {}
   };
 
