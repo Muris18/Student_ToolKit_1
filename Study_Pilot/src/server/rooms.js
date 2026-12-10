@@ -2,6 +2,7 @@
 // Visas darbības pārbauda dalību; neesošu istabu un "neesi dalībnieks" abos gadījumos atbild 404 (neatklāj, vai istaba pastāv).
 import crypto from 'crypto';
 import { getPool, query } from './db';
+import { watchLater } from './watchHook';
 import { examQuiz } from './quiz';
 import { isPremium } from '../lib/plans';
 import { makeCode, normalizeCode, displayName, cleanQuestions, timerView, timerAfter, buildStats } from '../lib/rooms';
@@ -17,6 +18,7 @@ export class RoomError extends Error {
 export function sendRoomError(res, e) {
   if (e instanceof RoomError) return res.status(e.status).json({ error: e.message, ...(e.code ? { code: e.code } : {}) });
   console.error('rooms kļūda:', e);
+  watchLater('api:rooms', e);
   return res.status(500).json({ error: 'Servera kļūda' });
 }
 

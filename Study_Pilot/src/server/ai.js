@@ -1,5 +1,6 @@
 // AI skolotāja loģika: eksāmenu meklēšana (PostgreSQL pilnteksts), dienas limiti, DeepSeek izsaukums.
 // DEEPSEEK_API_KEY tiek lasīts TIKAI šeit, servera pusē.
+import { watchLater } from './watchHook';
 import crypto from 'crypto';
 import { query, getPool } from './db';
 
@@ -292,7 +293,9 @@ export async function askDeepSeek(messages, { maxTokens = 900, temperature = 0.2
       signal: ctrl.signal,
     });
     if (!res.ok) {
-      console.error('DeepSeek kļūda', res.status, (await res.text().catch(() => '')).slice(0, 300));
+      const body = (await res.text().catch(() => '')).slice(0, 300);
+      console.error('DeepSeek kļūda', res.status, body);
+      watchLater('ai:deepseek', new Error(`DeepSeek atbildēja ar kodu ${res.status}`), { severity: res.status === 401 || res.status === 402 ? 'critical' : 'warning' });
       const e = new Error('AI pakalpojums nav pieejams'); e.code = 'UPSTREAM'; throw e;
     }
     const json = await res.json();
@@ -305,6 +308,7 @@ export async function askDeepSeek(messages, { maxTokens = 900, temperature = 0.2
     // Tīkla kļūda (nav savienojuma, TLS/sertifikāts u.c.): "fetch failed" -> lietotājam "AI nav pieejams", nevis "Servera kļūda"
     if (!err.code && err.name === 'TypeError') {
       console.error('DeepSeek nav sasniedzams:', err.cause?.code || err.message);
+      watchLater('ai:deepseek', new Error(`DeepSeek nav sasniedzams: ${err.cause?.code || err.message}`), { severity: 'warning' });
       const e = new Error('AI pakalpojums nav sasniedzams'); e.code = 'UPSTREAM'; throw e;
     }
     throw err;

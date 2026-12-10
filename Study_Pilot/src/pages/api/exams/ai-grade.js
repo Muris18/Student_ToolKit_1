@@ -1,4 +1,5 @@
 import { allow, requireUser } from '../../../server/http';
+import { watchLater } from '../../../server/watchHook';
 import { limited } from '../../../server/security';
 import { emailEnabled } from '../../../server/email';
 import { limitFor, reserveUsage, finishUsage, releaseUsage, usageSnapshot, GLOBAL_LIMIT_MESSAGE, AI_BUSY_MESSAGE } from '../../../server/ai';
@@ -53,6 +54,7 @@ export default async function handler(req, res) {
     else await releaseUsage(slot.id).catch(() => {});
     if (err.code === 'UPSTREAM') return res.status(502).json({ error: 'AI šobrīd nevar novērtēt atbildes. Vari tās novērtēt pats vai pamēģināt vēlāk.', code: 'AI_DOWN' });
     console.error('ai-grade kļūda:', err);
+    watchLater('api:exams/ai-grade', err);
     res.status(500).json({ error: 'Servera kļūda' });
   }
 }

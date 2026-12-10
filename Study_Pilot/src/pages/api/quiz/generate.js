@@ -1,4 +1,5 @@
 import { allow, requireUser } from '../../../server/http';
+import { watchLater } from '../../../server/watchHook';
 import { limited } from '../../../server/security';
 import { query, dataWithAttempts } from '../../../server/db';
 import crypto from 'crypto';
@@ -69,6 +70,7 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('quiz/generate kļūda:', err);
+    watchLater('api:quiz/generate', err);
     res.status(500).json({ error: 'Servera kļūda' });
   }
 }
