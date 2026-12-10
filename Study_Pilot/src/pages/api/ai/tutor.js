@@ -2,6 +2,7 @@ import { allow, requireUser } from '../../../server/http';
 import { emailEnabled } from '../../../server/email';
 import { findTasks, detectSubject, taskLabel,buildMessages, askDeepSeek, limitFor, deepConfig, reserveUsage, finishUsage, releaseUsage, usageSnapshot, signReply, verifyReply, GLOBAL_LIMIT_MESSAGE, AI_BUSY_MESSAGE } from '../../../server/ai';
 import { limited } from '../../../server/security';
+import { watchLater } from '../../../server/watchHook';
 import { isPremium } from '../../../lib/plans';
 
 // POST { message, history?: [{ sender, text, sig? }], deep?: true }
@@ -65,6 +66,7 @@ export default async function handler(req, res) {
     if (err.code === 'NO_KEY') return res.status(503).json({ error: 'AI skolotājs vēl nav ieslēgts. Lūdz administratoram pievienot DeepSeek atslēgu.' });
     if (err.code === 'UPSTREAM') return res.status(502).json({ error: 'AI šobrīd nav pieejams. Pamēģini pēc brīža.' });
     console.error('tutor kļūda:', err);
+    watchLater('api:ai/tutor', err);
     res.status(500).json({ error: 'Servera kļūda' });
   }
 }

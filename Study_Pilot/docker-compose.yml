@@ -39,6 +39,10 @@ services:
       ROOM_MAX_HOSTED: ${ROOM_MAX_HOSTED:-3}
       ROOMS_PREMIUM_ONLY: ${ROOMS_PREMIUM_ONLY:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
+      # Watchdog: kļūdu paziņojumi uz Telegram (bez tiem paziņojumi netiek sūtīti, ieraksti tāpat tiek glabāti)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      WATCHDOG_ENABLED: ${WATCHDOG_ENABLED:-1}
       AI_PRICE_IN: ${AI_PRICE_IN:-}
       AI_PRICE_OUT: ${AI_PRICE_OUT:-}
       AI_PRICE_DEEP_IN: ${AI_PRICE_DEEP_IN:-}

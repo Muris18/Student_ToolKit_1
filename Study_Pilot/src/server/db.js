@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { Pool } from 'pg';
 import { newSalt, hashPassword, checkPassword, passwordProblem } from '../lib/password';
 import { readCookie } from './cookies';
+import { watchLater } from './watchHook';
 
 // Paroles funkcijas dzīvo lib/password.js (testējamas bez datubāzes); šeit atkārtoti eksportētas esošajiem izsaucējiem
 export { checkPassword, passwordProblem };
@@ -11,7 +12,7 @@ export { checkPassword, passwordProblem };
 const g = globalThis;
 if (!g.__SP_POOL__) {
   g.__SP_POOL__ = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, connectionTimeoutMillis: 5000 });
-  g.__SP_POOL__.on('error', (e) => console.error('PostgreSQL pool kļūda:', e.message));
+  g.__SP_POOL__.on('error', (e) => { console.error('PostgreSQL pool kļūda:', e.message); watchLater('server:db-pool', e); });
 }
 const pool = g.__SP_POOL__;
 
@@ -329,6 +330,8 @@ export async function cleanup() {
   const s = await pool.query('DELETE FROM sessions WHERE expires_at < now()');
   await pool.query("DELETE FROM login_attempts WHERE created_at < now() - interval '1 day'");
   await pool.query("DELETE FROM email_tokens WHERE expires_at < now() - interval '1 day'");
+  // Watchdog kļūdu žurnāls: 30 dienas pēc pēdējās atkārtošanās, ne ilgāk kā 90 dienas kopš pirmās reizes (privacy.md 6. sadaļa)
+  await pool.query("DELETE FROM watchdog_events WHERE last_seen < now() - interval '30 days' OR first_seen < now() - interval '90 days'");
   const u = await pool.query(
     "DELETE FROM users WHERE role <> 'admin' AND last_active < now() - make_interval(months => $1)",
     [INACTIVE_MONTHS]

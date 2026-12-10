@@ -1,4 +1,5 @@
 import { allow, requireUser } from '../../../server/http';
+import { watchLater } from '../../../server/watchHook';
 import { limited } from '../../../server/security';
 import { emailEnabled } from '../../../server/email';
 import { limitFor, reserveUsage, finishUsage, releaseUsage, usageSnapshot, GLOBAL_LIMIT_MESSAGE, AI_BUSY_MESSAGE } from '../../../server/ai';
@@ -47,6 +48,7 @@ export default async function handler(req, res) {
     else await releaseUsage(slot.id).catch(() => {});
     if (err.code === 'UPSTREAM') return res.status(502).json({ error: 'AI šobrīd neizdevās sagatavot materiālus. Pamēģini vēlreiz.' });
     console.error('study/generate kļūda:', err);
+    watchLater('api:study/generate', err);
     res.status(500).json({ error: 'Servera kļūda' });
   }
 }

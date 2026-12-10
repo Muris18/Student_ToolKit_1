@@ -1,4 +1,5 @@
 import { verifyWebhook, handleEvent } from '../../../server/stripe';
+import { watchLater } from '../../../server/watchHook';
 
 // Stripe sūta notikumus šeit: https://<domēns>/api/billing/webhook
 // Vajag neapstrādātu (raw) ķermeni paraksta pārbaudei, tāpēc Next.js bodyParser ir izslēgts.
@@ -30,6 +31,7 @@ export default async function handler(req, res) {
     res.status(200).json({ received: true, result });
   } catch (e) {
     console.error('Stripe webhook kļūda:', e.message);
+    watchLater('billing:stripe-webhook', e);
     // 500 -> Stripe mēģinās vēlreiz; notikumu atzīmējam kā neapstrādātu
     const { query } = await import('../../../server/db');
     await query('DELETE FROM stripe_events WHERE id = $1', [event.id]).catch(() => {});

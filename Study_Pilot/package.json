@@ -13,7 +13,8 @@
     "migrate": "node scripts/migrate.js",
     "import:exams": "node scripts/import-exams.js",
     "cleanup": "node scripts/cleanup.js",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "watchdog:fix": "node scripts/watchdog-fixer.js"
   },
   "engines": {
     "node": ">=22"

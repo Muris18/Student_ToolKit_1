@@ -10,6 +10,8 @@ const INACTIVE_MONTHS = 24;
 (async () => {
   const pool = await connect();
   const s = await pool.query('DELETE FROM sessions WHERE expires_at < now()');
+  // Kopā ar src/server/db.js cleanup(): watchdog žurnāla termiņš
+  await pool.query("DELETE FROM watchdog_events WHERE last_seen < now() - interval '30 days' OR first_seen < now() - interval '90 days'");
   const u = await pool.query(
     "DELETE FROM users WHERE role <> 'admin' AND last_active < now() - make_interval(months => $1)",
     [INACTIVE_MONTHS]

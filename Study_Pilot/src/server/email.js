@@ -6,6 +6,7 @@
 //   EMAIL_FROM=Study Pilot <jautajumi@studypilot.lv>
 //   APP_URL=https://studypilot.lv   (docker-compose to aizpilda no DOMAIN)
 
+import { watchLater } from './watchHook';
 export const emailEnabled = () => Boolean(process.env.EMAIL_API_KEY);
 
 export function appUrl() {
@@ -73,6 +74,7 @@ async function send({ to, subject, html, text }) {
   }
   if (!res.ok) {
     console.error('E-pasta kļūda', provider, res.status, (await res.text().catch(() => '')).slice(0, 300));
+    watchLater('email:send', new Error(`E-pasta pakalpojums ${provider} atbildēja ar kodu ${res.status}`));
     const e = new Error('E-pastu neizdevās nosūtīt');
     e.code = 'EMAIL_FAIL';
     throw e;

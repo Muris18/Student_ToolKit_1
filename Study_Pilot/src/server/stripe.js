@@ -3,6 +3,7 @@
 //   STRIPE_SECRET_KEY=sk_live_... (vai sk_test_... testēšanai)
 //   STRIPE_PRICE_ID=price_...      (abonementa cena no Stripe Dashboard → Product catalog)
 //   STRIPE_WEBHOOK_SECRET=whsec_... (Dashboard → Developers → Webhooks → /api/billing/webhook)
+import { watchLater } from './watchHook';
 import crypto from 'crypto';
 import { query } from './db';
 import { appUrl } from './email';
@@ -32,6 +33,7 @@ async function stripe(method, path, params) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     console.error('Stripe kļūda', res.status, json?.error?.message);
+    watchLater('billing:stripe', new Error(`Stripe atbildēja ar kodu ${res.status}`));
     const e = new Error('Maksājumu sistēma šobrīd nav pieejama');
     e.code = 'STRIPE';
     throw e;
