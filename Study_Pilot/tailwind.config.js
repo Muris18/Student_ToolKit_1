@@ -11,12 +11,14 @@ module.exports = {
       fontFamily: { sans: ['var(--font-sans)', '"Instrument Sans"', 'system-ui', 'sans-serif'], display: ['var(--font-display)', 'Fraunces', 'Georgia', 'serif'] },
       colors: {
         page: c('bg'), white: c('w'), hl: c('hl'), accent: c('acc'), accent2: c('acc2'),
+        // Priekšmetu krāsas: teksts/joslas (math, lv, en) un maigs fons (*-tint)
+        math: c('math'), lv: c('lv'), en: c('en'), 'math-tint': c('t-math'), 'lv-tint': c('t-lv'), 'en-tint': c('t-en'),
         slate: scale({ 50: 's50', 100: 's100', 200: 's200', 300: 's300', 400: 's400', 500: 's500', 600: 's600', 700: 's700', 800: 's800', 900: 's900' }),
         indigo: scale({ 50: 'a50', 100: 'a100', 200: 'a200', 300: 'a200', 400: 'a600', 500: 'a600', 600: 'a600', 700: 'a700', 800: 'a700', 900: 'a700' }),
         violet: scale({ 50: 'a50', 100: 'a100', 200: 'a200', 500: 'acc2', 600: 'acc2', 700: 'a700' }),
-        rose: { ...scale({ 50: 'r50', 100: 'r100', 200: 'r200', 700: 'r700' }), 500: '#f43f5e', 600: '#e11d48' },
-        amber: { ...scale({ 50: 'm50', 100: 'm100', 200: 'm200', 700: 'm700' }), 500: '#f59e0b', 600: '#d97706' },
-        emerald: { ...scale({ 50: 'e50', 100: 'e100', 200: 'e200', 700: 'e700' }), 500: '#10b981', 600: '#059669' },
+        rose: { ...scale({ 50: 'r50', 100: 'r100', 200: 'r200', 700: 'r700' }), 500: c('r700'), 600: c('r700') },
+        amber: { ...scale({ 50: 'm50', 100: 'm100', 200: 'm200', 700: 'm700', 800: 'm800' }), 500: '#f59e0b', 600: '#d97706' },
+        emerald: { ...scale({ 50: 'e50', 100: 'e100', 200: 'e200', 700: 'e700', 800: 'e700' }), 500: c('e700'), 600: c('e700') },
       },
       boxShadow: {
         '2xs': '0 1px 1px rgb(0 0 0 / .05)', xs: '0 1px 2px rgb(0 0 0 / .08)',
